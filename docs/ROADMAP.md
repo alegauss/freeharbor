@@ -4,6 +4,8 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
+- 📋 **DD364** (deps: —) **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — A local model (embeddings, inference) runs on CPU many times slower, and a compose asking for the GPU leaves its service down. → §DD364
+
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)

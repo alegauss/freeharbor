@@ -65,6 +65,35 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
+### §DD364 NVIDIA GPU for containers
+
+Found while running a local embedding model (an Ollama service in a compose project) on
+a machine with an NVIDIA RTX 4060, driver 610.74. The engine is Moby 29.9.3 in the
+`freeharbor` distro (Alpine 3.24).
+
+Requests and answers:
+- Compose `gpus: all` → `failed to discover GPU vendor from CDI: no known GPU vendor found`.
+- Compose `deploy.resources.reservations.devices: [{driver: nvidia, count: all, capabilities: [gpu]}]` (the same as `docker run --gpus all`) → `could not select device driver "nvidia" with capabilities: [[gpu]]`.
+
+The container did not start, so a compose up that asks for the GPU leaves the service
+down.
+
+What the distro already has: `/dev/dxg` and `/usr/lib/wsl/lib` (`libcuda.so*`,
+`nvidia-smi`), the paravirtualized GPU that WSL2 gives every distro. `docker info` lists
+only the `runc` runtime and empty CDI dirs (`/etc/cdi`, `/var/run/cdi`). So the hardware
+is reachable and only the wiring is missing.
+
+What FreeHarbor should do:
+- When the host has an NVIDIA GPU, write a CDI spec for `nvidia.com/gpu=all` (`/dev/dxg`, the libraries under `/usr/lib/wsl/lib`, `nvidia-smi`). This is what `nvidia-ctk cdi generate --mode=wsl` writes.
+- Register the `nvidia` device driver so `--gpus` and compose device requests resolve.
+- Report it in `read health` (GPU: present / exposed).
+- Test: `docker run --rm --gpus all <cuda image> nvidia-smi` lists the card.
+
+The glibc toolkit does not run on Alpine, so a static spec generated at engine start may
+be the simplest path.
+
+Workaround: none. The service runs on CPU, around 15 minutes for 81 documents.
+
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
