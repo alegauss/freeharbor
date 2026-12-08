@@ -23,30 +23,30 @@
   },
   "engine": {
     "id": "engine",
-    "version": "29.9.3",
-    "url": "https://download.docker.com/linux/static/stable/x86_64/docker-29.9.3.tgz",
-    "fileName": "docker-29.9.3.tgz",
-    "sha256": "3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e6922c973"
+    "version": "29.10.1",
+    "url": "https://download.docker.com/linux/static/stable/x86_64/docker-29.10.1.tgz",
+    "fileName": "docker-29.10.1.tgz",
+    "sha256": "061642059fa7f2ed9b2f04a327a951cff4249585cf04b2661c2a6539197c9962"
   },
   "cli": {
     "id": "cli",
-    "version": "29.9.3",
-    "url": "https://download.docker.com/win/static/stable/x86_64/docker-29.9.3.zip",
-    "fileName": "docker-29.9.3.zip",
-    "sha256": "7c4ff7bbb31579046cd34dd8b91f7cbd3ab3482a1a85330170be726ef792d751"
+    "version": "29.10.1",
+    "url": "https://download.docker.com/win/static/stable/x86_64/docker-29.10.1.zip",
+    "fileName": "docker-29.10.1.zip",
+    "sha256": "cda7ca0c5d7f7373ffbeec50d811de64c22efc43d2cbd10a2e4c95fdea3f4a09"
   },
   "compose": {
     "id": "compose",
-    "version": "5.7.1",
-    "url": "https://github.com/docker/compose/releases/download/v5.7.1/docker-compose-windows-x86_64.exe",
-    "fileName": "docker-compose-windows-x86_64-5.7.1.exe",
-    "sha256": "e4316597452650ae92fe9719a2a7c2fce8f56c5ceafed88d2aed6e39b2b2b2d0"
+    "version": "5.8.1",
+    "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-windows-x86_64.exe",
+    "fileName": "docker-compose-windows-x86_64-5.8.1.exe",
+    "sha256": "7a0e8c884521adfb5dbf7c6250f89172cd7f5cb68ce284c401cc3fe1a116f988"
   },
   "buildx": {
     "id": "buildx",
-    "version": "0.39.0",
-    "url": "https://github.com/docker/buildx/releases/download/v0.39.0/buildx-v0.39.0.windows-amd64.exe",
-    "fileName": "buildx-v0.39.0.windows-amd64.exe",
-    "sha256": "b51a432f9013fe9b506e34df9eb4e3d2464350ddf792d579ce07f36cc57cb743"
+    "version": "0.39.1",
+    "url": "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.windows-amd64.exe",
+    "fileName": "buildx-v0.39.1.windows-amd64.exe",
+    "sha256": "4a665d2c71f6f87a42313cb8847b8e834e2dfb1626a1b57fcdbaacf41a6c8387"
   }
 }
