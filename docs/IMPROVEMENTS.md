@@ -346,23 +346,6 @@ The owner reserves the name FreeHarbor under the Alegauss account, as claude-tra
 Done when `build-msix.cmd` produces a package whose identity matches the reservation,
 which is what DD292's submission uploads.
 
-### §DD366 Choosing the engine disk's drive at install
-
-The provisioner imports the distribution into EnginePaths.Distribution, so the choice
-has to reach the import, not just the installer. The Inno Setup wizard gets one page,
-Engine disk location, defaulting to the current %LOCALAPPDATA%\FreeHarbor\distro and
-showing the free space of the drive picked. It passes the folder to the first run, which
-hands it to the import (wsl --import freeharbor <folder> ...). The Store copy's Setup
-page (DD316) gets the same field, since it does the wizard's work there.
-
-DD365 supplies the rest: the location is read back from WSL's own registration, so
-nothing else needs to remember it, and the validation refusing removable, network and
-full drives is the same code. A reinstall over a registered distribution does not show
-the page, and says where the disk already is and that Settings moves it.
-
-Done when: an install pointed at D:\FreeHarbor creates ext4.vhdx there, C: grows by only
-the app itself, and Settings shows D: as the disk's location.
-
 ## Block G — The agent surface (an agent operates this, and pays in tokens)
 
 ## Block H — The public surface (the site a reader and an agent both read)

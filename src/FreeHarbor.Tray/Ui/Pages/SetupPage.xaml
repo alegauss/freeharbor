@@ -100,6 +100,18 @@
 
       <TextBlock Text="The engine" Style="{StaticResource SectionHead}" />
       <TextBlock x:Name="EngineLead" Style="{StaticResource Lead}" />
+      <!-- Where a new engine's disk goes, as the wizard's own page asks (DD366). Hidden once a
+           disk is registered: Settings moves that one. -->
+      <StackPanel x:Name="DiskPanel">
+        <TextBlock Style="{StaticResource Lead}" Margin="0,0,0,6"
+                   Text="The engine keeps images, containers and volumes in one disk file that grows as they do. If C: is short of space, pick a folder on another drive." />
+        <DockPanel Margin="0,0,0,10">
+          <Button x:Name="PickDisk" DockPanel.Dock="Right" Content="Browse…" Click="PickDiskClicked"
+                  Padding="12,2" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
+          <TextBox x:Name="DiskFolder" FontSize="12" VerticalContentAlignment="Center" />
+        </DockPanel>
+      </StackPanel>
+      <TextBlock x:Name="DiskSaid" Style="{StaticResource Said}" Margin="0,0,0,10" />
       <StackPanel Orientation="Horizontal">
         <Button x:Name="Download" Content="Download and install the engine" Click="DownloadClicked"
                 Padding="12,2" FontSize="12" />

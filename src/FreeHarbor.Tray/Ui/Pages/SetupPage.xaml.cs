@@ -63,6 +63,34 @@ internal partial class SetupPage : System.Windows.Controls.UserControl
         Overflow.Text = FirstRun.OverflowNote;
         AgentCommands.Text = string.Join(Environment.NewLine, FirstRun.AgentCommands(seams.Skill));
         AllowLine.Text = FirstRun.AllowLine;
+        DrawDisk();
+    }
+
+    /// <summary>The folder field, or where the disk already is (DD366).</summary>
+    private void DrawDisk()
+    {
+        DiskSaid.Visibility = Visibility.Collapsed;
+        if (_seams.RegisteredDisk() is { Length: > 0 } registered)
+        {
+            DiskPanel.Visibility = Visibility.Collapsed;
+            Say(DiskSaid, FirstRun.DiskAlreadyIn(registered));
+            return;
+        }
+
+        DiskPanel.Visibility = Visibility.Visible;
+        if (DiskFolder.Text.Length == 0)
+        {
+            DiskFolder.Text = _seams.DefaultDisk;
+        }
+    }
+
+    private void PickDiskClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Put the engine disk in" };
+        if (picker.ShowDialog(Window.GetWindow(this)) is true)
+        {
+            DiskFolder.Text = picker.FolderName;
+        }
     }
 
     /// <summary>Read the machine and draw what it says.</summary>
@@ -155,7 +183,23 @@ internal partial class SetupPage : System.Windows.Controls.UserControl
     /// <summary>Download and install the engine, a line per step, then start it (DD119).</summary>
     private async void DownloadClicked(object sender, RoutedEventArgs e)
     {
+        string? disk = null;
+        if (DiskPanel.Visibility == Visibility.Visible)
+        {
+            var (folder, refusal) = FirstRun.DiskChoice(DiskFolder.Text, _seams.DefaultDisk, _seams.Virtualised);
+            if (refusal is not null)
+            {
+                Say(DiskSaid, $"That folder cannot hold the disk: {refusal}.");
+                return;
+            }
+
+            disk = folder;
+            DiskSaid.Visibility = Visibility.Collapsed;
+        }
+
         _working = true;
+        DiskFolder.IsEnabled = false;
+        PickDisk.IsEnabled = false;
         Download.IsEnabled = false;
         CheckAgain.IsEnabled = false;
         Steps.Text = "";
@@ -167,7 +211,7 @@ internal partial class SetupPage : System.Windows.Controls.UserControl
             void Said(string line) => Dispatcher.BeginInvoke(() =>
                 Steps.Text = Steps.Text.Length == 0 ? line : Steps.Text + Environment.NewLine + line);
 
-            var failure = await Task.Run(() => _seams.Provision(Said)).ConfigureAwait(true);
+            var failure = await Task.Run(() => _seams.Provision(disk, Said)).ConfigureAwait(true);
             if (failure is null)
             {
                 Say(EngineSaid,
@@ -183,6 +227,9 @@ internal partial class SetupPage : System.Windows.Controls.UserControl
         {
             _working = false;
             CheckAgain.IsEnabled = true;
+            DiskFolder.IsEnabled = true;
+            PickDisk.IsEnabled = true;
+            DrawDisk();
         }
     }
 

@@ -30,6 +30,53 @@ public sealed class FirstRunTests
     public void The_marker_reopens_the_window_only_under_a_package(bool packaged, bool marker, bool opens) =>
         Assert.Equal(opens, FirstRun.ReopensAfterRestart(packaged, marker));
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(@"C:\Users\you\AppData\Local\FreeHarbor\distro")]
+    [InlineData(@"c:\users\you\appdata\local\freeharbor\distro\")]
+    public void The_default_disk_folder_passes_no_folder_to_the_provisioner(string chosen)
+    {
+        var (folder, refusal) = FirstRun.DiskChoice(
+            chosen, @"C:\Users\you\AppData\Local\FreeHarbor\distro", @"C:\Users\you\AppData\Local");
+        Assert.Null(folder);
+        Assert.Null(refusal);
+    }
+
+    [Fact]
+    public void Another_disk_folder_is_handed_to_the_provisioner() =>
+        Assert.Equal(
+            @"D:\FreeHarbor",
+            FirstRun.DiskChoice(
+                @"D:\FreeHarbor", @"C:\Users\you\AppData\Local\FreeHarbor\distro", null,
+                _ => new MoveTargetDrive(System.IO.DriveType.Fixed, 500L << 30)).Folder);
+
+    [Fact]
+    public void A_disk_folder_on_a_removable_drive_is_refused() =>
+        Assert.Contains(
+            "removable",
+            FirstRun.DiskChoice(
+                @"E:\FreeHarbor", @"C:\Users\you\AppData\Local\FreeHarbor\distro", null,
+                _ => new MoveTargetDrive(System.IO.DriveType.Removable, 500L << 30)).Refusal,
+            StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("FreeHarbor")]
+    [InlineData(@"\\server\share\FreeHarbor")]
+    [InlineData(@"C:\Users\you\AppData\Local\Elsewhere")]
+    public void A_disk_folder_the_move_would_refuse_is_refused_here_too(string chosen)
+    {
+        var (folder, refusal) = FirstRun.DiskChoice(
+            chosen, @"C:\Users\you\AppData\Local\FreeHarbor\distro", @"C:\Users\you\AppData\Local");
+        Assert.Null(folder);
+        Assert.NotNull(refusal);
+    }
+
+    [Fact]
+    public void A_registered_disk_is_named_with_where_it_moves() =>
+        Assert.Equal(
+            @"The engine's disk is already in D:\FreeHarbor. Settings moves it to another drive.",
+            FirstRun.DiskAlreadyIn(@"D:\FreeHarbor"));
+
     [Fact]
     public void The_marker_lives_under_the_install_root()
     {

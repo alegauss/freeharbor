@@ -181,6 +181,50 @@ internal static class FirstRun
 
     /// <summary>The one line that grants every read verb and no write (DD32).</summary>
     internal const string AllowLine = "\"Bash(freeharbor read:*)\"";
+
+    /// <summary>What the page does with the disk folder somebody chose (DD366).</summary>
+    /// <param name="chosen">The folder in the field.</param>
+    /// <param name="defaultFolder">Where the disk goes when nobody picks one.</param>
+    /// <param name="virtualised">The folder a Store copy may not put it under, or null.</param>
+    /// <param name="driveOf">Reads the drive a folder is on; this machine's when null.</param>
+    /// <returns>
+    /// The folder to hand the provisioner, null for the default (as the wizard passes no
+    /// <c>--disk</c> then), or why the choice cannot be used.
+    /// </returns>
+    internal static (string? Folder, string? Refusal) DiskChoice(
+        string chosen, string defaultFolder, string? virtualised,
+        Func<string, MoveTargetDrive>? driveOf = null)
+    {
+        if (string.IsNullOrWhiteSpace(chosen) || SameFolder(chosen, defaultFolder))
+        {
+            return (null, null);
+        }
+
+        var refusal = EngineMove.TargetRefusal(chosen, driveOf, null, virtualised);
+        return refusal is null ? (chosen, null) : (null, refusal);
+    }
+
+    /// <summary>What the page says instead of the field when the engine already has a disk (DD366).</summary>
+    /// <param name="folder">Where WSL records it.</param>
+    /// <returns>The line.</returns>
+    internal static string DiskAlreadyIn(string folder) =>
+        $"The engine's disk is already in {folder}. Settings moves it to another drive.";
+
+    private static bool SameFolder(string a, string b)
+    {
+        try
+        {
+            return string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+            or PathTooLongException)
+        {
+            return false;
+        }
+    }
 }
 
 /// <summary>The setup page's seams, live and for a capture (DD316).</summary>
@@ -210,26 +254,35 @@ internal static class FirstRunDestination
             File.WriteAllText(FirstRun.RestartMarker(paths), DateTimeOffset.Now.ToString("O"));
         },
         startEngine,
-        Path.Combine(AppContext.BaseDirectory, "agent", "SKILL.md"));
+        Path.Combine(AppContext.BaseDirectory, "agent", "SKILL.md"),
+        () => Wsl.RegisteredBasePath(new EnginePaths().DistributionName),
+        new EnginePaths().Distribution,
+        Cli.EngineCommand.NewMoveVirtualised());
 
     /// <summary>The seams for a capture: a machine without WSL2, and nothing that acts.</summary>
     /// <returns>The fixture set.</returns>
     internal static FirstRunSeams Fixture() => new(
         () => new Core.Fixtures.SampleMachineFacts(),
-        _ => Task.FromResult<string?>("a capture downloads nothing"),
+        (_, _) => Task.FromResult<string?>("a capture downloads nothing"),
         new Refusing(),
         () => false,
         () => { },
         () => { },
-        @"C:\Program Files\WindowsApps\FreeHarbor\agent\SKILL.md");
+        @"C:\Program Files\WindowsApps\FreeHarbor\agent\SKILL.md",
+        () => null,
+        @"C:\Users\you\AppData\Local\FreeHarbor\distro",
+        @"C:\Users\you\AppData\Local");
 
     /// <summary>Download and install the engine, as <c>--provision</c> does, a line per step.</summary>
-    private static async Task<string?> ProvisionAsync(Action<string> said)
+    /// <param name="diskFolder">Where a new engine's disk goes, or null for the default (DD366).</param>
+    /// <param name="said">Takes each line.</param>
+    private static async Task<string?> ProvisionAsync(string? diskFolder, Action<string> said)
     {
         var paths = new EnginePaths();
         using var fetcher = new HttpArtefactFetcher();
         var outcome = await new EngineProvisioner(
-                EngineManifest.Current, new ArtefactStore(fetcher, paths.Downloads), new Wsl(), paths)
+                EngineManifest.Current, new ArtefactStore(fetcher, paths.Downloads), new Wsl(), paths,
+                diskFolder)
             .ProvisionAsync(step => said(Cli.EngineCommand.StepLine(step).Trim()))
             .ConfigureAwait(false);
 
@@ -253,15 +306,21 @@ internal static class FirstRunDestination
 /// <param name="AskForTheWindowAfterRestart">Leaves the marker that reopens this page.</param>
 /// <param name="StartEngine">Starts the engine once it is installed.</param>
 /// <param name="Skill">Where this copy's agent skill file is.</param>
+/// <param name="RegisteredDisk">Where WSL records the engine's disk, or null before there is one.</param>
+/// <param name="DefaultDisk">Where a new engine's disk goes when nobody picks a folder.</param>
+/// <param name="Virtualised">The folder this copy may not put the disk under, or null.</param>
 /// <remarks>
 /// The live set for this machine, and a fixture for a capture (L6) that shows a machine without
 /// WSL2 and refuses to act, for the reason the Engine page's seams do.
 /// </remarks>
 internal sealed record FirstRunSeams(
     Func<IMachineFacts> Facts,
-    Func<Action<string>, Task<string?>> Provision,
+    Func<string?, Action<string>, Task<string?>> Provision,
     IElevated Elevation,
     Func<bool> RestartPending,
     Action AskForTheWindowAfterRestart,
     Action StartEngine,
-    string Skill);
+    string Skill,
+    Func<string?> RegisteredDisk,
+    string DefaultDisk,
+    string? Virtualised);
