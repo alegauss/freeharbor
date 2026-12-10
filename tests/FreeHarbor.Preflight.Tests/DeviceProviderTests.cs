@@ -112,6 +112,58 @@ public sealed class DeviceProviderTests
         Assert.DoesNotContain('\'', NvidiaDeviceProvider.StubBody);
     }
 
+    [Fact]
+    public void The_dxg_spec_hands_over_the_device_and_the_whole_wsl_tree()
+    {
+        // Each vendor's D3D12 driver is a library inside its own driver package, so lib alone is not
+        // enough (DD371, measured with an Intel UHD 770).
+        var dxg = new DxgDeviceProvider();
+        using var spec = JsonDocument.Parse(dxg.Spec);
+        var root = spec.RootElement;
+
+        Assert.Equal("microsoft.com/dxg", root.GetProperty("kind").GetString());
+        var device = Assert.Single(root.GetProperty("devices").EnumerateArray());
+        Assert.Equal("all", device.GetProperty("name").GetString());
+        Assert.Equal("/dev/dxg",
+            device.GetProperty("containerEdits").GetProperty("deviceNodes")[0].GetProperty("path").GetString());
+
+        var edits = root.GetProperty("containerEdits");
+        var mount = Assert.Single(edits.GetProperty("mounts").EnumerateArray());
+        Assert.Equal(DxgDeviceProvider.WslRoot, mount.GetProperty("hostPath").GetString());
+        Assert.Equal(DxgDeviceProvider.WslRoot, mount.GetProperty("containerPath").GetString());
+        Assert.Contains("ro", mount.GetProperty("options").EnumerateArray().Select(option => option.GetString()));
+        Assert.DoesNotContain("hooks", dxg.Spec, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Both_gpu_kinds_set_one_library_path_so_flag_order_cannot_matter()
+    {
+        // Where two specs set one variable, the last device asked for wins.
+        Assert.Contains("LD_LIBRARY_PATH=" + NvidiaDeviceProvider.LibraryPath + "\"", new DxgDeviceProvider().Spec,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_dxg_spec_is_written_only_where_wsl_put_d3d12_and_is_single_quote_safe()
+    {
+        var dxg = new DxgDeviceProvider();
+        var branch = dxg.Script[..dxg.Script.IndexOf("else", StringComparison.Ordinal)];
+
+        Assert.Contains("[ -c /dev/dxg ]", branch, StringComparison.Ordinal);
+        Assert.Contains(DxgDeviceProvider.D3d12, branch, StringComparison.Ordinal);
+        Assert.Contains(DxgDeviceProvider.SpecFileName, branch, StringComparison.Ordinal);
+        Assert.Contains($"built-in|{dxg.Kind}|all|exposed|", branch, StringComparison.Ordinal);
+        Assert.DoesNotContain('\'', dxg.Spec);
+    }
+
+    [Fact]
+    public void The_built_in_providers_declare_distinct_kinds_and_files()
+    {
+        Assert.Equal(DeviceProviders.BuiltIn.Count, DeviceProviders.BuiltIn.Select(p => p.Kind).Distinct().Count());
+        Assert.Equal(DeviceProviders.BuiltIn.Count, DeviceProviders.BuiltIn.Select(p => p.SpecFile).Distinct().Count());
+        Assert.Contains(DeviceProviders.BuiltIn, provider => provider is DxgDeviceProvider);
+    }
+
     [Theory]
     [InlineData("offered", "offered to containers as nvidia.com/gpu=all (--gpus all)")]
     [InlineData("present", "present, not offered yet: restart the engine")]

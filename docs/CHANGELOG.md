@@ -131,6 +131,7 @@
 - ✅ **DD364** **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — Engine start writes a CDI spec for the NVIDIA card; Ollama ran CUDA on it (design recorded in `src/FreeHarbor.Core/Engine/Devices/NvidiaDeviceProvider.cs`).
 - ✅ **DD365** **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — Settings shows the engine disk and moves it to another drive; the Store copy refuses virtual folders and preflight takes a moved disk (design recorded in `src/FreeHarbor.Core/Engine/EngineMove.cs`).
 - ✅ **DD370** **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — User CDI specs reach containers at each start; read health lists each device, its source and state (design recorded in `src/FreeHarbor.Core/Engine/Devices/UserDeviceSpecs.cs`).
+- ✅ **DD371** **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — Each start offers microsoft.com/dxg=all, so an Intel or AMD GPU reaches d3d12 Mesa and DirectML images (design recorded in `src/FreeHarbor.Core/Engine/Devices/DxgDeviceProvider.cs`).
 
 ## Block B — The daemon client (talk to the engine)
 

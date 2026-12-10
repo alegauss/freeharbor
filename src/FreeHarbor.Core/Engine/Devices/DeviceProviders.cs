@@ -67,7 +67,7 @@ public static class DeviceProviders
     public const string StatusFile = "/run/freeharbor/devices";
 
     /// <summary>The providers this build ships.</summary>
-    public static IReadOnlyList<IDeviceProvider> BuiltIn { get; } = [new NvidiaDeviceProvider()];
+    public static IReadOnlyList<IDeviceProvider> BuiltIn { get; } = [new NvidiaDeviceProvider(), new DxgDeviceProvider()];
 
     /// <summary>What the launch command runs before anything else.</summary>
     /// <param name="providers">The providers to run; <see cref="BuiltIn"/> in production.</param>

@@ -126,6 +126,16 @@ export const features: FeatureRecord[] = [
         ],
       },
       {
+        heading: "Intel and AMD GPUs, through Direct3D 12",
+        body: [
+          "WSL2 passes every GPU through, not only NVIDIA's. Where it does, each engine start also offers ",
+          { code: "--device microsoft.com/dxg=all" },
+          ": the GPU device and WSL's own libraries, for images whose Mesa has the d3d12 driver (OpenGL, Vulkan, video) or that run DirectML. Set ",
+          { code: "MESA_D3D12_DEFAULT_ADAPTER_NAME=Intel" },
+          " to pick the integrated GPU on a laptop that has two. WSL's libraries are built for glibc, so an Alpine image cannot use them, and CUDA and ROCm images gain nothing from it.",
+        ],
+      },
+      {
         heading: "Any other device, from its CDI spec",
         body: [
           "For a device FreeHarbor has no provider for, put the vendor's CDI spec (",

@@ -4,7 +4,6 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- 💭 **DD371** (deps: DD364 ✅) **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — The same laptop that has no NVIDIA card often has an Intel or AMD GPU that Mesa d3d12 or DirectML could use for inference and video work. → §DD371
 - 📋 **DD372** (deps: DD370 ✅) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — The person who wants a GPU in Ollama knows the card, not CDI, and should get from detection to a working compose without reading a spec format. → §DD372
 
 ## Block B — The daemon client (talk to the engine)

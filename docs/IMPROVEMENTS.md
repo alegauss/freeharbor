@@ -65,23 +65,6 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
-### §DD371 A DirectX device provider for non-NVIDIA GPUs
-
-WSL2 paravirtualises every GPU, not only NVIDIA's, through /dev/dxg and the user-mode
-libraries under /usr/lib/wsl/lib (libd3d12, libdxcore). A container with Mesa built with
-the d3d12 Gallium driver gets OpenGL, Vulkan through dozen, and VA-API video over it;
-DirectML and ONNX Runtime can use the same device for inference.
-
-A second DeviceProvider on DD364's seam would emit a generic spec, for example
-microsoft.com/dxg=all, with /dev/dxg and a read-only mount of /usr/lib/wsl/lib, whenever
-the device node exists and no vendor provider has claimed it more specifically.
-
-An idea rather than a design because the user-facing value is unproven: Ollama and most
-CUDA images gain nothing from it, ROCm does not run on WSL through dxg, and the images
-that benefit must ship a Mesa with d3d12, which few do. It becomes a design when a
-concrete workload (an Intel Arc running an OpenVINO or DirectML image, or hardware video
-encoding) is reported and verified on a real machine.
-
 ### §DD372 A Devices view for CDI
 
 DD364 and DD370 make devices work; this makes them usable without knowing CDI. The
