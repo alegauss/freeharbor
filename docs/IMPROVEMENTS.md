@@ -65,34 +65,30 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
-### §DD364 NVIDIA GPU for containers
+### §DD364 NVIDIA GPU for containers, through CDI device providers
 
-Found while running a local embedding model (an Ollama service in a compose project) on
-a machine with an NVIDIA RTX 4060, driver 610.74. The engine is Moby 29.9.3 in the
-`freeharbor` distro (Alpine 3.24).
+Found running Ollama in compose on an RTX 4060 (driver 610.74), Moby 29.9.3, Alpine 3.24
+distro. gpus: all fails with "failed to discover GPU vendor from CDI: no known GPU
+vendor found"; driver: nvidia fails with "could not select device driver nvidia". The
+distro already has /dev/dxg and /usr/lib/wsl/lib (libcuda, libnvidia-ml); docker info
+shows only runc and empty CDI dirs. The hardware is reachable; the wiring is missing.
 
-Requests and answers:
-- Compose `gpus: all` → `failed to discover GPU vendor from CDI: no known GPU vendor found`.
-- Compose `deploy.resources.reservations.devices: [{driver: nvidia, count: all, capabilities: [gpu]}]` (the same as `docker run --gpus all`) → `could not select device driver "nvidia" with capabilities: [[gpu]]`.
+The seam is CDI, not the NVIDIA toolkit. CDI is Moby's vendor-neutral device description
+(device nodes, mounts, env, hooks), on by default since Moby 28, and the error above
+shows gpus: all already resolving through it. The toolkit is glibc, does not run on
+Alpine, and its CDI hooks would run it on the host. So FreeHarbor gets a DeviceProvider
+interface: each provider detects its hardware and returns a spec, and engine start
+writes them to /var/run/cdi before dockerd. Nothing is forked; a new vendor is one
+provider (DD371), and DD370 opens the door to user specs.
 
-The container did not start, so a compose up that asks for the GPU leaves the service
-down.
+The NVIDIA provider: detect on Windows (display adapter, plus libcuda.so.1 under
+/usr/lib/wsl/lib), emit nvidia.com/gpu=all with /dev/dxg, read-only mounts of
+/usr/lib/wsl/lib and the nv folder under /usr/lib/wsl/drivers, and LD_LIBRARY_PATH, as
+nvidia-ctk cdi generate --mode=wsl does minus its ldcache hook.
 
-What the distro already has: `/dev/dxg` and `/usr/lib/wsl/lib` (`libcuda.so*`,
-`nvidia-smi`), the paravirtualized GPU that WSL2 gives every distro. `docker info` lists
-only the `runc` runtime and empty CDI dirs (`/etc/cdi`, `/var/run/cdi`). So the hardware
-is reachable and only the wiring is missing.
-
-What FreeHarbor should do:
-- When the host has an NVIDIA GPU, write a CDI spec for `nvidia.com/gpu=all` (`/dev/dxg`, the libraries under `/usr/lib/wsl/lib`, `nvidia-smi`). This is what `nvidia-ctk cdi generate --mode=wsl` writes.
-- Register the `nvidia` device driver so `--gpus` and compose device requests resolve.
-- Report it in `read health` (GPU: present / exposed).
-- Test: `docker run --rm --gpus all <cuda image> nvidia-smi` lists the card.
-
-The glibc toolkit does not run on Alpine, so a static spec generated at engine start may
-be the simplest path.
-
-Workaround: none. The service runs on CPU, around 15 minutes for 81 documents.
+Verify first whether Moby 29 maps driver: nvidia to CDI; if not, docs give the CDI
+compose spelling. read health reports GPU present/exposed. Done when ollama/ollama with
+gpus: all names the card in its log.
 
 ### §DD365 Moving the engine disk to another drive
 
@@ -120,6 +116,49 @@ path WSL can reach outside the package's virtualised AppData.
 
 Done when: a disk moved from C: to D: starts, keeps every image, volume and container,
 and compaction acts on the moved file.
+
+### §DD370 User CDI specs and the devices list
+
+DD364 builds the seam: device providers that return CDI specs, written to /var/run/cdi
+at engine start. This task opens it to specs FreeHarbor did not write, which is what
+makes the GPU work scale past the vendors this project ships providers for.
+
+A folder on the Windows side, %LOCALAPPDATA%\FreeHarbor\cdi (or beside the engine disk
+once DD365 lets it move), takes .json and .yaml CDI specs. Engine start validates each
+one (parses, cdiVersion supported, every device node and mount path exists in the
+distro) and copies the valid ones to /etc/cdi. An invalid spec is skipped and named with
+its reason, never a failed start. A spec that claims a kind a built-in provider also
+emits (nvidia.com/gpu) is refused, so two sources cannot disagree about one device.
+
+Hooks in a user spec run inside the Alpine distro as root. That is the same trust as the
+user placing a binary on the engine, and the Settings row says so; nothing here
+downloads a spec.
+
+Surface: Settings gets a Devices row listing every CDI device the engine resolves
+(docker info's CDISpecDirs and discovered devices), its source (built-in provider or
+file), and the compose spelling to request it, with an Open folder button. read health
+carries the same list for the agent surface.
+
+Done when: a hand-written spec exposing a device node appears in Settings and docker run
+--device vendor.com/class=name sees it, and a broken spec is reported without stopping
+the engine.
+
+### §DD371 A DirectX device provider for non-NVIDIA GPUs
+
+WSL2 paravirtualises every GPU, not only NVIDIA's, through /dev/dxg and the user-mode
+libraries under /usr/lib/wsl/lib (libd3d12, libdxcore). A container with Mesa built with
+the d3d12 Gallium driver gets OpenGL, Vulkan through dozen, and VA-API video over it;
+DirectML and ONNX Runtime can use the same device for inference.
+
+A second DeviceProvider on DD364's seam would emit a generic spec, for example
+microsoft.com/dxg=all, with /dev/dxg and a read-only mount of /usr/lib/wsl/lib, whenever
+the device node exists and no vendor provider has claimed it more specifically.
+
+An idea rather than a design because the user-facing value is unproven: Ollama and most
+CUDA images gain nothing from it, ROCm does not run on WSL through dxg, and the images
+that benefit must ship a Mesa with d3d12, which few do. It becomes a design when a
+concrete workload (an Intel Arc running an OpenVINO or DirectML image, or hardware video
+encoding) is reported and verified on a real machine.
 
 ## Block B — The daemon client (talk to the engine)
 

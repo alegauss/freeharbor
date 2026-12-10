@@ -6,6 +6,8 @@
 
 - 📋 **DD364** (deps: —) **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — A local model (embeddings, inference) runs on CPU many times slower, and a compose asking for the GPU leaves its service down. → §DD364
 - 📋 **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — Images and volumes grow to tens of gigabytes, and a full C: stops the engine and Windows alike while D: sits empty. → §DD365
+- 📋 **DD370** (deps: DD364) **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — GPU and accelerator vendors move faster than this project, so a user with a CDI spec for their device should not wait for a release to use it. → §DD370
+- 💭 **DD371** (deps: DD364) **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — The same laptop that has no NVIDIA card often has an Intel or AMD GPU that Mesa d3d12 or DirectML could use for inference and video work. → §DD371
 
 ## Block B — The daemon client (talk to the engine)
 
