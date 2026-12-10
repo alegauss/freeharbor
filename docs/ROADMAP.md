@@ -25,7 +25,7 @@
 
 - 📋 **DD290** (deps: winget-pkgs moderator approval) **winget install alegauss.FreeHarbor finds nothing while the first winget-pkgs pull request waits for moderators** — The terminal is where a developer looks for a Docker replacement, and the README cannot name the command until the package is live. → §DD290
 - 📋 **DD292** (deps: DD312 ✅, DD313 ✅, DD314 ✅, DD316 ✅, DD317 ✅, DD362 ⏸) **Every first download meets a SmartScreen warning, because the installer is not signed** — claude-tray reached the Store (T412), so what is left is the listing and the submission once the package installs and works without admin. → §DD292
-- 📋 **DD366** (deps: DD365 ✅) **Neither the installer nor the Store copy's Setup page asks where the engine disk goes, so it always lands on C:** — A user who already knows C: is small has to install, then move gigabytes they could have placed right the first time. → §DD366
+- ⏳ **DD366** (deps: DD365 ✅) **Neither the installer nor the Store copy's Setup page asks where the engine disk goes, so it always lands on C:** — Left: the same disk folder field on the Store copy's Setup page, which does the wizard's work there. → §DD366
 
 ## Block G — The agent surface (an agent operates this, and pays in tokens)
 

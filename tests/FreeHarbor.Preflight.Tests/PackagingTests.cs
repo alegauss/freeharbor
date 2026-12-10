@@ -318,9 +318,11 @@ public sealed class PackagingTests
         // DD284. And PrepareToInstall is only reached silently if no drawn page stands in front of
         // it: silent Setup presses Next on custom pages too, the preflight page disables Next on a
         // blocked machine, and the guest measured exit 1 at that page rather than 7 here.
+        // DD366 added the engine disk page to the same list, for the same reason.
         Assert.Contains(
-            "if WizardSilent and ((PageID = TasksPage.ID) or (PageID = PreflightPage.ID)) then",
-            InstallerScript(), StringComparison.Ordinal);
+            "if WizardSilent and ((PageID = TasksPage.ID) or (PageID = PreflightPage.ID)\n"
+            + "                       or (PageID = EngineDiskPage.ID)) then",
+            InstallerScript().ReplaceLineEndings("\n"), StringComparison.Ordinal);
 
         var installer = WingetManifest(".installer");
         Assert.Equal("7", YamlValue(installer, "InstallerReturnCode"));

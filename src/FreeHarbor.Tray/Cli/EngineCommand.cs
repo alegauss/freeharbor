@@ -45,8 +45,13 @@ internal static class EngineCommand
 
         // --autostart and --min-api take a value, and --fsck, --compact and --compact-drill each
         // take a flag; everything else is a verb on its own.
-        var allowed = mode is "--autostart" or "--min-api" or "--fsck" or "--compact"
-            or "--compact-drill" or "--remove-engine" or "--move-engine" ? 2 : 1;
+        var allowed = mode switch
+        {
+            "--autostart" or "--min-api" or "--fsck" or "--compact" or "--compact-drill"
+                or "--remove-engine" or "--move-engine" => 2,
+            "--provision" => 3,
+            _ => 1,
+        };
         if (args.Length > allowed)
         {
             return Complain($"unexpected argument {args[allowed]}");
@@ -56,7 +61,12 @@ internal static class EngineCommand
         {
             "--plan" => Plan(),
             "--acquire" => Provision(acquireOnly: true),
-            "--provision" => Provision(acquireOnly: false),
+            "--provision" => args.Length switch
+            {
+                1 => Provision(acquireOnly: false),
+                3 when args[1] == "--disk" => Provision(acquireOnly: false, disk: args[2]),
+                _ => Complain("--provision takes --disk <folder> or nothing"),
+            },
             "--status" => Status(),
             "--api" => ApiProbe(),
             "--watch" => Watch(),
@@ -800,10 +810,14 @@ internal static class EngineCommand
     /// <param name="paths">The install.</param>
     /// <returns>The move, refusing <c>%LOCALAPPDATA%</c> where this is the Store copy.</returns>
     internal static EngineMove NewMove(EnginePaths paths) => new(
-        new Wsl(), paths,
-        virtualised: PackageIdentity.IsPackaged
+        new Wsl(), paths, virtualised: NewMoveVirtualised());
+
+    /// <summary>The folder a target may not be under in this copy (DD365, DD366).</summary>
+    /// <returns><c>%LOCALAPPDATA%</c> for the Store copy, <see langword="null"/> for the installer's.</returns>
+    internal static string? NewMoveVirtualised() =>
+        PackageIdentity.IsPackaged
             ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
-            : null);
+            : null;
 
     /// <summary>The installed WSL's version, or <see langword="null"/> where it cannot be read.</summary>
     /// <returns>The version, such as <c>2.6.1.0</c>.</returns>
@@ -1367,8 +1381,20 @@ internal static class EngineCommand
         return Ok;
     }
 
-    private static int Provision(bool acquireOnly)
+    private static int Provision(bool acquireOnly, string? disk = null)
     {
+        var paths = new EnginePaths();
+
+        // DD366. Checked before the preflight and the quarter-gigabyte download, with the code a
+        // move uses, and only where there is no distribution yet: an existing one stays where WSL
+        // registered it, and Settings is what moves it.
+        if (disk is not null && !paths.DistributionRegistered
+            && EngineMove.TargetRefusal(disk, null, null, NewMoveVirtualised()) is { } refusal)
+        {
+            Console.Error.WriteLine($"--disk refused: {refusal}");
+            return Failed;
+        }
+
         // The preflight is the same code the installer runs, and running it here is the point: an
         // engine unpacked onto a machine that cannot host one fails halfway.
         var report = PreflightInspection.Run(new WindowsMachineFacts());
@@ -1384,13 +1410,13 @@ internal static class EngineCommand
             return Failed;
         }
 
-        var paths = new EnginePaths();
         using var fetcher = new HttpArtefactFetcher();
         var provisioner = new EngineProvisioner(
             EngineManifest.Current,
             new ArtefactStore(fetcher, paths.Downloads),
             new Wsl(),
-            paths);
+            paths,
+            disk);
 
         // Printed as each step lands rather than gathered and printed at the end (DD119). The lines
         // are identical either way; what changes is that the installer's page, which reads this

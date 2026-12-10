@@ -86,24 +86,53 @@ public sealed class EngineMove
             return $"{target} is not a full path such as D:\\FreeHarbor";
         }
 
+        if (!target.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            var to = Normal(target);
+            var from = Normal(_paths.DistributionDirectory);
+            if (string.Equals(to, from, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"the disk is already in {target}";
+            }
+
+            if (to.StartsWith(from + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{target} is inside the folder the disk is in now";
+            }
+        }
+
+        return TargetRefusal(target, _drive, diskBytes, _virtualised);
+    }
+
+    /// <summary>
+    /// Why a folder cannot hold the engine's disk at all, whether it is moved there or first made
+    /// there (DD366), or <see langword="null"/> where it can.
+    /// </summary>
+    /// <param name="target">The folder.</param>
+    /// <param name="driveOf">What a folder's drive is.</param>
+    /// <param name="diskBytes">
+    /// The disk it has to take, or <see langword="null"/> for a new one, which only needs the margin.
+    /// </param>
+    /// <param name="virtualised">
+    /// A folder this process sees through package virtualisation, or <see langword="null"/>.
+    /// </param>
+    /// <returns>The refusal, as one clause.</returns>
+    public static string? TargetRefusal(
+        string target, Func<string, MoveTargetDrive>? driveOf, long? diskBytes, string? virtualised)
+    {
+        if (string.IsNullOrWhiteSpace(target) || !Path.IsPathFullyQualified(target))
+        {
+            return $"{target} is not a full path such as D:\\FreeHarbor";
+        }
+
         if (target.StartsWith(@"\\", StringComparison.Ordinal))
         {
             return $"{target} is a network path, and WSL cannot keep a disk there";
         }
 
         var to = Normal(target);
-        var from = Normal(_paths.DistributionDirectory);
-        if (string.Equals(to, from, StringComparison.OrdinalIgnoreCase))
-        {
-            return $"the disk is already in {target}";
-        }
-
-        if (to.StartsWith(from + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            return $"{target} is inside the folder the disk is in now";
-        }
-
-        if (_virtualised is { } hidden
+        if (virtualised is { Length: > 0 }
+            && Normal(virtualised) is var hidden
             && (string.Equals(to, hidden, StringComparison.OrdinalIgnoreCase)
                 || to.StartsWith(hidden + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
         {
@@ -115,7 +144,8 @@ public sealed class EngineMove
             return $"{target} already holds an ext4.vhdx, which is another distribution's disk";
         }
 
-        var drive = _drive(target);
+        var drive = (driveOf ?? DriveOf)(target);
+        var size = diskBytes ?? 0;
         if (drive.Type is DriveType.Network)
         {
             return $"{target} is on a network drive, and WSL cannot keep a disk there";
@@ -131,7 +161,7 @@ public sealed class EngineMove
             return $"{target} is not on a drive this machine has";
         }
 
-        if (diskBytes is { } size && drive.FreeBytes is { } free && free < size + Margin(size))
+        if (drive.FreeBytes is { } free && free < size + Margin(size))
         {
             return $"{target} has {EngineRemoval.Spell(free)} free, and the disk needs "
                 + $"{EngineRemoval.Spell(size + Margin(size))} with room to grow";

@@ -284,6 +284,10 @@ var
   ProvisionStepsSeen: Integer;
   ProvisionLastLine: string;
 
+  // DD366. Where a new engine's disk is made. Read once, handed to --provision as --disk, and never
+  // stored: WSL records the folder it imported into, and FreeHarbor reads that record back.
+  EngineDiskPage: TInputDirWizardPage;
+
   // DD123. The tasks page, drawn here rather than by Setup, and the four boxes on it.
   TasksPage: TWizardPage;
   WantDesktopIcon, WantStartupIcon, WantEngine, WantPathEntry: TNewCheckBox;
@@ -475,6 +479,67 @@ begin
 
   // The trailing comma an empty final term would otherwise leave.
   Result := Copy(Result, 1, Length(Result) - 1);
+end;
+
+// ---------------------------------------------------------------------------------------------
+// The engine disk's folder (DD366)
+// ---------------------------------------------------------------------------------------------
+
+/// Where EnginePaths.Distribution puts the disk when nobody chooses: the root is always
+/// %LOCALAPPDATA%\FreeHarbor, whatever {app} was set to.
+function DefaultEngineDisk: string;
+begin
+  Result := ExpandConstant('{localappdata}\FreeHarbor\distro');
+end;
+
+/// Whether WSL already has the distribution, read from the same Lxss key EnginePaths reads.
+function EngineRegistered: Boolean;
+var
+  Keys: TArrayOfString;
+  I: Integer;
+  Name: string;
+begin
+  Result := False;
+  if not RegGetSubkeyNames(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Lxss', Keys) then
+    Exit;
+  for I := 0 to GetArrayLength(Keys) - 1 do
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Lxss\' + Keys[I],
+         'DistributionName', Name) and (CompareText(Name, DistroName) = 0) then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+procedure BuildEngineDiskPage;
+var
+  Chosen: string;
+begin
+  // After the preflight page, so a machine that cannot host an engine is told that before it is
+  // asked where the engine goes.
+  EngineDiskPage := CreateInputDirPage(PreflightPage.ID,
+    'Engine disk',
+    'Where should the container engine keep its disk?',
+    'Every image, container and volume lives in one virtual disk that grows to tens of gigabytes. '
+      + 'Put it on a drive with room. Settings can move it later.',
+    False, '');
+  EngineDiskPage.Add('');
+
+  // /ENGINEDISK= for an unattended install, which never sees this page.
+  Chosen := ExpandConstant('{param:ENGINEDISK|}');
+  if Chosen = '' then
+    Chosen := DefaultEngineDisk;
+  EngineDiskPage.Values[0] := Chosen;
+end;
+
+/// What --provision is given: --disk only where a folder other than the default was chosen, so an
+/// install nobody customised runs the exact command it always ran.
+function ProvisionArguments: string;
+begin
+  Result := '--provision';
+  if CompareText(RemoveBackslashUnlessRoot(EngineDiskPage.Values[0]),
+                 RemoveBackslashUnlessRoot(DefaultEngineDisk)) <> 0 then
+    Result := Result + ' --disk "' + RemoveBackslashUnlessRoot(EngineDiskPage.Values[0]) + '"';
 end;
 
 // ---------------------------------------------------------------------------------------------
@@ -1617,6 +1682,7 @@ begin
   // page that does not exist yet.
   BuildTasksPage;
   BuildPreflightPage;
+  BuildEngineDiskPage;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -1637,9 +1703,18 @@ begin
   //
   // A skipped page gets no NextButtonClick, so both go together: [Tasks] keeps whatever the command
   // line chose, and the preflight is first read in PrepareToInstall.
-  if WizardSilent and ((PageID = TasksPage.ID) or (PageID = PreflightPage.ID)) then
+  if WizardSilent and ((PageID = TasksPage.ID) or (PageID = PreflightPage.ID)
+                       or (PageID = EngineDiskPage.ID)) then
   begin
     Result := True;
+    Exit;
+  end;
+
+  // DD366. No engine is being installed, or one is already registered and stays where WSL keeps
+  // it: Settings is what moves an existing disk, and a reinstall must not pretend to.
+  if PageID = EngineDiskPage.ID then
+  begin
+    Result := (not WantEngine.Checked) or EngineRegistered;
     Exit;
   end;
 
@@ -1785,7 +1860,7 @@ begin
     // time as each step lands. The working directory is {app} so a relative path in any error the
     // verb prints resolves where the reader would look for it.
     Ran := ExecAndLogOutput(
-      ExpandConstant('{app}\{#MyAppExeName}'), '--provision', ExpandConstant('{app}'),
+      ExpandConstant('{app}\{#MyAppExeName}'), ProvisionArguments, ExpandConstant('{app}'),
       SW_HIDE, ewWaitUntilTerminated, Code, @ProvisionSaid);
   finally
     ProvisionPage.Hide;

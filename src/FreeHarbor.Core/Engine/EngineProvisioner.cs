@@ -82,8 +82,14 @@ public sealed class EngineProvisioner
     /// <param name="store">Where artefacts are acquired and verified.</param>
     /// <param name="wsl">The WSL command.</param>
     /// <param name="paths">Where things are installed.</param>
+    /// <param name="diskFolder">
+    /// Where a new distribution's disk is made (DD366), or <see langword="null"/> for
+    /// <see cref="EnginePaths.Distribution"/>. Nothing remembers it: WSL records the folder it
+    /// imported into, and <see cref="EnginePaths.DistributionDirectory"/> reads that back.
+    /// </param>
     public EngineProvisioner(
-        EngineManifest manifest, ArtefactStore store, IWsl wsl, EnginePaths paths)
+        EngineManifest manifest, ArtefactStore store, IWsl wsl, EnginePaths paths,
+        string? diskFolder = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentNullException.ThrowIfNull(store);
@@ -93,7 +99,11 @@ public sealed class EngineProvisioner
         _store = store;
         _wsl = wsl;
         _paths = paths;
+        ImportFolder = diskFolder is { Length: > 0 } ? diskFolder : paths.Distribution;
     }
+
+    /// <summary>The folder a new distribution's disk is imported into.</summary>
+    public string ImportFolder { get; }
 
     /// <summary>
     /// Download and verify every artefact, and stop. The half that needs no WSL2 and changes
@@ -257,7 +267,7 @@ public sealed class EngineProvisioner
     [
         "--import",
         _paths.DistributionName,
-        _paths.Distribution,
+        ImportFolder,
         rootfsPath,
         "--version",
         "2",
@@ -363,12 +373,23 @@ public sealed class EngineProvisioner
                 $"{_paths.DistributionName} is already registered, left as it is");
         }
 
+        try
+        {
+            // The default folder is made by EnginePaths.Create; a chosen one (DD366) is made here.
+            Directory.CreateDirectory(ImportFolder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new StepResult(ProvisioningStep.ImportDistribution, false,
+                $"could not create {ImportFolder}: {exception.Message}");
+        }
+
         // Work, not a question (DD122): this writes a virtual disk from a rootfs tarball, and on a
         // machine where WSL2 has not run yet it starts the subsystem to do it.
         var result = _wsl.Run(WslBudget.Work, ImportArguments(rootfsPath));
         return result.Succeeded
             ? new StepResult(ProvisioningStep.ImportDistribution, true,
-                $"{_paths.DistributionName} imported into {_paths.Distribution}")
+                $"{_paths.DistributionName} imported into {ImportFolder}")
             : new StepResult(ProvisioningStep.ImportDistribution, false,
                 Explain($"importing {_paths.DistributionName}", result));
     }

@@ -262,6 +262,36 @@ public sealed class EngineProvisioningTests : IDisposable
     }
 
     [Fact]
+    public void A_chosen_disk_folder_is_where_the_import_makes_the_disk()
+    {
+        // DD366: the installer's Engine disk page hands this over. Nothing stores it; WSL records
+        // the folder it imported into and EnginePaths reads that back.
+        _manifest ??= EngineManifest.Current;
+        var paths = new EnginePaths(Path.Combine(_temp, "install"));
+        var provisioner = new EngineProvisioner(
+            _manifest, new ArtefactStore(new FakeFetcher(_ => null), paths.Downloads),
+            new FakeWsl(), paths, @"D:\FreeHarbor\distro");
+
+        Assert.Equal(@"D:\FreeHarbor\distro", provisioner.ImportFolder);
+        Assert.Equal(@"D:\FreeHarbor\distro", provisioner.ImportArguments(@"C:\r.tar.gz")[2]);
+    }
+
+    [Fact]
+    public void A_new_disk_needs_only_the_margin_on_its_drive()
+    {
+        // DD366: the same checks a move makes, with no disk yet to fit.
+        var target = Path.Combine(_temp, "new-disk");
+
+        Assert.Null(EngineMove.TargetRefusal(target, _ => new MoveTargetDrive(DriveType.Fixed, 3L << 30), null, null));
+        Assert.Contains("free",
+            EngineMove.TargetRefusal(target, _ => new MoveTargetDrive(DriveType.Fixed, 1L << 30), null, null),
+            StringComparison.Ordinal);
+        Assert.Contains("removable",
+            EngineMove.TargetRefusal(target, _ => new MoveTargetDrive(DriveType.Removable, 9L << 30), null, null),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_install_script_is_non_interactive_and_stops_at_the_first_error()
     {
         var script = EngineProvisioner.InstallScript(@"C:\downloads\docker.tgz");
