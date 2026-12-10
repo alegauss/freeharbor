@@ -833,8 +833,22 @@ internal static class EngineCommand
     internal static EngineStatus StopForRemoval()
     {
         _ = AskedStop.Announce();
-        return NewLifecycle().StopAsync(EngineLifecycle.PatientGrace).GetAwaiter().GetResult();
+        var status = NewLifecycle().StopAsync(EngineLifecycle.PatientGrace).GetAwaiter().GetResult();
+
+        // The stop returns a moment before the announced host has let go of its slot. A move WSL
+        // refused at once then asked the tray to start again inside that moment, and the new host
+        // found the slot taken and left: the engine stayed down with the page saying it was starting.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (EngineHostSlot.Held && waited.Elapsed < HostLeaves)
+        {
+            Thread.Sleep(250);
+        }
+
+        return status;
     }
+
+    /// <summary>How long a stop waits for the engine host it announced to exit.</summary>
+    internal static readonly TimeSpan HostLeaves = TimeSpan.FromSeconds(30);
 
     /// <summary>Check the distribution's filesystem, and mend it where asked to (DD199).</summary>
     /// <param name="flag"><c>--repair</c> to write, anything else to read.</param>

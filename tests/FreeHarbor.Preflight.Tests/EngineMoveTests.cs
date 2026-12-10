@@ -104,6 +104,39 @@ public sealed class EngineMoveTests : IDisposable
         Assert.Contains("nothing was moved, so the disk is where it was", report.Lines);
     }
 
+    [Fact]
+    public void The_move_waits_for_wsl_to_let_go_of_the_disk_after_the_terminate()
+    {
+        // WSL keeps the disk attached for a minute after --terminate; a move asked for inside that
+        // minute was refused with ERROR_SHARING_VIOLATION.
+        var wsl = new FakeWsl();
+        var held = 3;
+        var slept = new List<TimeSpan>();
+        var move = new EngineMove(wsl, new EnginePaths(_root), Roomy,
+            diskFree: _ => wsl.Invocations.Count > 0 && --held < 0, pause: slept.Add);
+
+        var report = move.Move(_target, "2.6.1.0");
+
+        Assert.True(report.Succeeded);
+        Assert.Equal(3, slept.Count);
+        Assert.Equal(["--terminate", "--manage"], wsl.Invocations.Select(argv => argv[0]));
+        Assert.Contains("waited 3 s for WSL to let go of the disk", report.Lines);
+    }
+
+    [Fact]
+    public void A_disk_wsl_never_lets_go_of_is_not_moved()
+    {
+        var wsl = new FakeWsl();
+        var move = new EngineMove(wsl, new EnginePaths(_root), Roomy, diskFree: _ => false, pause: _ => { });
+
+        var report = move.Move(_target, "2.6.1.0");
+
+        Assert.False(report.Succeeded);
+        Assert.Equal(["--terminate"], wsl.Invocations.Select(argv => argv[0]));
+        Assert.Contains(report.Lines, line => line.StartsWith("WSL still held", StringComparison.Ordinal)
+            && line.EndsWith("nothing was moved, so the disk is where it was", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("2.3.24.0", true)]
     [InlineData("2.6.1.0", true)]

@@ -50,10 +50,24 @@ public sealed class EngineMove
     /// <summary>The first WSL release with <c>--manage --move</c>.</summary>
     public static readonly Version FirstWithMove = new(2, 3);
 
+    /// <summary>How long a move waits for WSL to let go of the disk after the terminate.</summary>
+    /// <remarks>
+    /// <c>wsl --terminate</c> returns with the disk still attached to the utility VM, which lets go
+    /// of it only when the VM idles out: measured at 60 seconds alone, the default
+    /// <c>vmIdleTimeout</c>, and 75 with another distribution running. A move asked for inside that
+    /// window is refused with <c>ERROR_SHARING_VIOLATION</c>. Three minutes covers both with room.
+    /// </remarks>
+    public static readonly TimeSpan ReleaseBudget = TimeSpan.FromMinutes(3);
+
+    /// <summary>How often the wait looks at the disk again.</summary>
+    public static readonly TimeSpan ReleasePoll = TimeSpan.FromSeconds(1);
+
     private readonly IWsl _wsl;
     private readonly EnginePaths _paths;
     private readonly Func<string, MoveTargetDrive> _drive;
     private readonly string? _virtualised;
+    private readonly Func<string, bool> _diskFree;
+    private readonly Action<TimeSpan> _pause;
 
     /// <summary>Construct a move.</summary>
     /// <param name="wsl">The launcher.</param>
@@ -64,8 +78,17 @@ public sealed class EngineMove
     /// inside it is refused: <c>%LOCALAPPDATA%</c> for the Store copy, the same boundary DD316
     /// found for its first launch, and <see langword="null"/> for the installer's.
     /// </param>
+    /// <param name="diskFree">
+    /// Whether nothing holds the disk file any more; an exclusive open where omitted.
+    /// </param>
+    /// <param name="pause">How the wait for the disk sleeps; <see cref="Thread.Sleep(TimeSpan)"/> where omitted.</param>
     public EngineMove(
-        IWsl wsl, EnginePaths paths, Func<string, MoveTargetDrive>? drive = null, string? virtualised = null)
+        IWsl wsl,
+        EnginePaths paths,
+        Func<string, MoveTargetDrive>? drive = null,
+        string? virtualised = null,
+        Func<string, bool>? diskFree = null,
+        Action<TimeSpan>? pause = null)
     {
         ArgumentNullException.ThrowIfNull(wsl);
         ArgumentNullException.ThrowIfNull(paths);
@@ -73,6 +96,8 @@ public sealed class EngineMove
         _paths = paths;
         _drive = drive ?? DriveOf;
         _virtualised = virtualised is { Length: > 0 } ? Normal(virtualised) : null;
+        _diskFree = diskFree ?? NothingHolds;
+        _pause = pause ?? Thread.Sleep;
     }
 
     /// <summary>Why a folder cannot take the disk, or <see langword="null"/> where it can.</summary>
@@ -190,9 +215,66 @@ public sealed class EngineMove
         }
 
         _wsl.Run(WslBudget.Work, "--terminate", name);
+        if (!WaitForRelease(lines))
+        {
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
         lines.Add($"moving {name} from {from} to {target}");
 
         return CanMove(wslVersion) ? ByManage(name, target, lines) : ByExport(name, target, lines);
+    }
+
+    /// <summary>Wait until WSL has let go of the disk, which it does a minute after the terminate.</summary>
+    /// <param name="lines">Where the wait is said, when there was one.</param>
+    /// <returns>Whether the disk is free to move.</returns>
+    private bool WaitForRelease(List<string> lines)
+    {
+        var disk = _paths.VirtualDisk;
+        var waited = TimeSpan.Zero;
+        while (!_diskFree(disk))
+        {
+            if (waited >= ReleaseBudget)
+            {
+                lines.Add($"WSL still held {disk} after {Seconds(waited)}; nothing was moved, so the disk is where it was");
+                return false;
+            }
+
+            _pause(ReleasePoll);
+            waited += ReleasePoll;
+        }
+
+        if (waited > TimeSpan.Zero)
+        {
+            lines.Add($"waited {Seconds(waited)} for WSL to let go of the disk");
+        }
+
+        return true;
+    }
+
+    private static string Seconds(TimeSpan span) =>
+        $"{((int)span.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture)} s";
+
+    /// <summary>Whether the file opens with nobody else sharing it; an absent file is free.</summary>
+    private static bool NothingHolds(string path)
+    {
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return true;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Whether this WSL has <c>--manage --move</c>.</summary>
