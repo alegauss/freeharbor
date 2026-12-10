@@ -65,32 +65,6 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
-### §DD370 User CDI specs
-
-DD364 builds the seam: device providers that return CDI specs, written to /var/run/cdi
-at engine start. This task opens it to specs FreeHarbor did not write, which is what
-makes the GPU work scale past the vendors this project ships providers for.
-
-A folder on the Windows side, %LOCALAPPDATA%\FreeHarbor\cdi (or beside the engine disk
-once DD365 lets it move), takes .json and .yaml CDI specs. Engine start validates each
-one (parses, cdiVersion supported, every device node and mount path exists in the
-distro) and copies the valid ones to /etc/cdi. An invalid spec is skipped and named with
-its reason, never a failed start. A spec that claims a kind a built-in provider also
-emits (nvidia.com/gpu) is refused, so two sources cannot disagree about one device.
-
-Hooks in a user spec run inside the Alpine distro as root. That is the same trust as the
-user placing a binary on the engine, and the surface says so; nothing here downloads a
-spec.
-
-This task carries the model, not the window: a list of every device the engine resolves,
-with its source (built-in provider or file) and state (exposed, or invalid with the
-reason), served to read health for the agent surface and to DD372, which is the friendly
-view on top of it.
-
-Done when: a hand-written spec exposing a device node is listed by read health and
-docker run --device vendor.com/class=name sees it, and a broken spec is reported without
-stopping the engine.
-
 ### §DD371 A DirectX device provider for non-NVIDIA GPUs
 
 WSL2 paravirtualises every GPU, not only NVIDIA's, through /dev/dxg and the user-mode

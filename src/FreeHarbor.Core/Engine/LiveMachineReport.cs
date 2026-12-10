@@ -242,6 +242,9 @@ public sealed class LiveMachineReport(
                 : "no answer"),
         new MachineReading("API version", engine.Version ?? MachineReport.Unread),
         new MachineReading("NVIDIA GPU", Gpu(state?.Nvidia)),
+
+        // One reading per device the last start resolved, built-in or the user's own spec (DD370).
+        .. (state?.Devices ?? []).Select(device => new MachineReading("device", device.Said)),
     ];
 
     /// <summary>The GPU reading, from what the distribution said about it (DD364).</summary>

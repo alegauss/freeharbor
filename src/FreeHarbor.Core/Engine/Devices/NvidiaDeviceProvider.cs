@@ -82,6 +82,7 @@ public sealed class NvidiaDeviceProvider : IDeviceProvider
         + $"printf '{Spec}\\n' \"$m\" > {DeviceProviders.SpecDirectory}/{SpecFile}; "
         + $"printf '{StubBody}' > {DeviceProviders.BinDirectory}/{HookStub}; "
         + $"chmod 755 {DeviceProviders.BinDirectory}/{HookStub}; "
+        + $"echo 'built-in|{Kind}|all|exposed|' >>{DeviceProviders.StatusFile}; "
         + $"echo \"freeharbor: offering {Kind}=all through CDI\"; "
         + "else "
         + $"echo \"freeharbor: no NVIDIA GPU reaches this distribution, so {Kind} is not offered\"; "

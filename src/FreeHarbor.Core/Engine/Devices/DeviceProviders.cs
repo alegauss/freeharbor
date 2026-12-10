@@ -60,11 +60,18 @@ public static class DeviceProviders
     /// <remarks>See <see cref="NvidiaDeviceProvider.HookStub"/> for the one that needs it.</remarks>
     public const string BinDirectory = "/run/freeharbor/bin";
 
+    /// <summary>
+    /// The device model (DD370): one line per spec, <c>source|kind|devices|exposed-or-invalid|reason</c>,
+    /// written by every source at every start and read back by <see cref="DistributionState"/>.
+    /// </summary>
+    public const string StatusFile = "/run/freeharbor/devices";
+
     /// <summary>The providers this build ships.</summary>
     public static IReadOnlyList<IDeviceProvider> BuiltIn { get; } = [new NvidiaDeviceProvider()];
 
     /// <summary>What the launch command runs before anything else.</summary>
     /// <param name="providers">The providers to run; <see cref="BuiltIn"/> in production.</param>
+    /// <param name="user">The user specs' fragment from <see cref="UserDeviceSpecs.Script"/>, run after the providers (DD370).</param>
     /// <returns>A shell prefix ending in a separator, ready to go in front of <c>exec dockerd</c>.</returns>
     /// <remarks>
     /// <para><b>Nothing here can stop the engine.</b> Each provider runs in its own subshell, its
@@ -76,15 +83,16 @@ public static class DeviceProviders
     /// out (or a driver that was uninstalled) stops being offered at the next start rather than
     /// being offered and failing at <c>docker run</c>.</para>
     /// </remarks>
-    public static string ShellPrefix(IEnumerable<IDeviceProvider> providers)
+    public static string ShellPrefix(IEnumerable<IDeviceProvider> providers, string user = "")
     {
         ArgumentNullException.ThrowIfNull(providers);
 
         var run = string.Concat(providers.Select(provider => $"({provider.Script}); "));
         return "{ "
             + $"mkdir -p {SpecDirectory} {BinDirectory}; "
-            + $"rm -f {SpecDirectory}/{SpecPrefix}* {BinDirectory}/*; "
+            + $"rm -f {SpecDirectory}/{SpecPrefix}* {BinDirectory}/* {StatusFile}; "
             + run
+            + (string.IsNullOrEmpty(user) ? "" : $"({user}); ")
             + $"}} >>{EngineLifecycle.LogPath} 2>&1; "
             + $"export PATH={BinDirectory}:$PATH; ";
     }

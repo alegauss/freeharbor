@@ -1154,10 +1154,15 @@ public sealed class WslDaemonProcess : IDaemonProcess
         ArgumentException.ThrowIfNullOrWhiteSpace(distribution);
         _distribution = distribution;
         _settingsPath = settingsPath ?? paths.Settings;
+        _deviceSpecs = paths.DeviceSpecs;
     }
+
+    /// <summary>The user's CDI spec folder (DD370).</summary>
+    private readonly string _deviceSpecs;
 
     /// <summary>The command the distribution's shell runs to become the daemon.</summary>
     /// <param name="minimum">The stored API floor, or <see langword="null"/> for Moby's own.</param>
+    /// <param name="userDevices">The user's CDI specs, as <see cref="Devices.UserDeviceSpecs.Script"/> wrote them (DD370).</param>
     /// <returns>The script <c>/bin/sh -c</c> is given.</returns>
     /// <remarks>
     /// Internal and separate because <see cref="Launch"/> cannot be reached without a real
@@ -1166,8 +1171,8 @@ public sealed class WslDaemonProcess : IDaemonProcess
     /// <para>The device providers run first (DD364): a CDI spec has to be on disk before dockerd
     /// starts, because Moby decides at startup which device drivers it registers.</para>
     /// </remarks>
-    internal static string LaunchScript(string? minimum) =>
-        Devices.DeviceProviders.ShellPrefix(Devices.DeviceProviders.BuiltIn)
+    internal static string LaunchScript(string? minimum, string userDevices = "") =>
+        Devices.DeviceProviders.ShellPrefix(Devices.DeviceProviders.BuiltIn, userDevices)
         + EngineApiFloor.ShellPrefix(minimum)
         + $"exec /usr/local/bin/dockerd -H unix://{EngineLifecycle.SocketPath} "
         + $">>{EngineLifecycle.LogPath} 2>&1";
@@ -1298,10 +1303,14 @@ public sealed class WslDaemonProcess : IDaemonProcess
         // Read at every launch and not once per process (DD288): the tray lives for the session, and
         // a floor lowered from the command line has to reach the next start it makes.
         var minimum = Settings.TraySettings.Read(_settingsPath).EngineMinimumApi;
+
+        // Read at every launch too (DD370): a spec dropped in the folder reaches the next start.
+        var userDevices = Devices.UserDeviceSpecs.Script(Devices.UserDeviceSpecs.Read(
+            _deviceSpecs, [.. Devices.DeviceProviders.BuiltIn.Select(provider => provider.Kind)]));
         foreach (var argument in new[]
                  {
                      "-d", _distribution, "-u", "root", "--exec",
-                     "/bin/sh", "-c", LaunchScript(minimum),
+                     "/bin/sh", "-c", LaunchScript(minimum, userDevices),
                  })
         {
             startInfo.ArgumentList.Add(argument);

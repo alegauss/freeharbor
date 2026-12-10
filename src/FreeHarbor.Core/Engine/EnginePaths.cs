@@ -118,6 +118,9 @@ public sealed class EnginePaths
         Wsl.RegisteredDistributions()
             .Any(name => name.Equals(DistributionName, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Where somebody puts a CDI spec for a device FreeHarbor has no provider for (DD370).</summary>
+    public string DeviceSpecs => Path.Combine(Root, "cdi");
+
     /// <summary>Verified artefacts, kept so a repeated install does not download again.</summary>
     public string Downloads => Path.Combine(Root, "downloads");
 

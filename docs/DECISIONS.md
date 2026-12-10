@@ -4,6 +4,7 @@
 
 - ✅ **DD364** **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — --gpus all and driver: nvidia are enabled by a nvidia-cdi-hook stand-in on dockerd's PATH, not by the NVIDIA Container Toolkit, which is glibc and does not run on Alpine.
 - ✅ **DD365** **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — The engine disk's location is read from WSL's BasePath and never stored by FreeHarbor, so no setting can disagree with WSL.
+- ✅ **DD370** **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — User specs travel inside the launch command as base64, not as /mnt/c paths, because the Store copy's LocalAppData is virtualised away from WSL.
 
 ## Block B — The daemon client (talk to the engine)
 

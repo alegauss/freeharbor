@@ -125,6 +125,22 @@ export const features: FeatureRecord[] = [
           " says whether the card was offered.",
         ],
       },
+      {
+        heading: "Any other device, from its CDI spec",
+        body: [
+          "For a device FreeHarbor has no provider for, put the vendor's CDI spec (",
+          { code: ".json" },
+          " or ",
+          { code: ".yaml" },
+          ") in ",
+          { code: "%LOCALAPPDATA%\\FreeHarbor\\cdi" },
+          ". The next engine start checks it, copies it in when every device node and path it names is there, and ",
+          { code: "--device vendor.com/class=name" },
+          " reaches the device. A broken spec is skipped, never a failed start, and ",
+          { code: "read health" },
+          " lists every device with where it came from and why any was skipped. A hook in a spec runs as root inside the engine's distribution, so only add specs you trust.",
+        ],
+      },
     ],
   },
   {

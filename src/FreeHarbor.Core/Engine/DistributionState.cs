@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cdi = FreeHarbor.Core.Engine.Devices;
 
 namespace FreeHarbor.Core.Engine;
 
@@ -52,10 +53,12 @@ public sealed record DistributionState(
         + "echo last=$(cat $s/last_error_func 2>/dev/null || echo unknown); "
         + "echo blocks=$(df -k / | awk 'NR==2{print $2}'); "
         + "echo used=$(df -k / | awk 'NR==2{print $3}'); "
-        + "echo nvidia=$(if [ -e " + Devices.DeviceProviders.SpecDirectory + "/"
-        + Devices.NvidiaDeviceProvider.SpecFileName + " ]; then echo offered; "
-        + "elif [ -e " + Devices.NvidiaDeviceProvider.WslLib + "/libcuda.so.1 ]; then echo present; "
-        + "else echo none; fi)";
+        + "echo nvidia=$(if [ -e " + Cdi.DeviceProviders.SpecDirectory + "/"
+        + Cdi.NvidiaDeviceProvider.SpecFileName + " ]; then echo offered; "
+        + "elif [ -e " + Cdi.NvidiaDeviceProvider.WslLib + "/libcuda.so.1 ]; then echo present; "
+        + "else echo none; fi); "
+        + "[ -e " + Cdi.DeviceProviders.StatusFile + " ] && sed 's/^/cdi=/' " + Cdi.DeviceProviders.StatusFile
+        + "; true";
 
     /// <summary>Whether the root is still writable.</summary>
     /// <remarks>
@@ -80,8 +83,18 @@ public sealed record DistributionState(
     {
         ArgumentNullException.ThrowIfNull(said);
 
-        var fields = said
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var lines = said
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        // One line per device (DD370), so not a field: read before the rest is made a dictionary.
+        var devices = lines
+            .Where(line => line.StartsWith(DeviceField, StringComparison.Ordinal))
+            .Select(line => Cdi.ExposedDevice.Of(line[DeviceField.Length..]))
+            .OfType<Cdi.ExposedDevice>()
+            .ToList();
+
+        var fields = lines
+            .Where(line => !line.StartsWith(DeviceField, StringComparison.Ordinal))
             .Select(line => line.Split('=', 2))
             .Where(pair => pair.Length == 2)
             .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
@@ -97,8 +110,20 @@ public sealed record DistributionState(
                 Said(fields, "last"),
                 Number(fields, "blocks"),
                 Number(fields, "used"),
-                Said(fields, "nvidia"));
+                Said(fields, "nvidia"))
+            {
+                Devices = devices,
+            };
     }
+
+    /// <summary>What prefixes each device line in <see cref="Script"/>'s output.</summary>
+    private const string DeviceField = "cdi=";
+
+    /// <summary>
+    /// Every device the engine resolved at its last start, with its source and state (DD370): the
+    /// device model <c>read health</c> lists and a Devices view draws.
+    /// </summary>
+    public IReadOnlyList<Cdi.ExposedDevice> Devices { get; init; } = [];
 
     private static string? Said(Dictionary<string, string> fields, string name) =>
         fields.GetValueOrDefault(name, "") is { Length: > 0 } value
