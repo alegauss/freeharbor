@@ -112,6 +112,29 @@ public sealed class DeviceUseTests
         Assert.Contains(health.Devices, device => !device.Exposed && device.Reason.Length > 0);
     }
 
+    [Fact]
+    public void A_container_names_the_devices_it_asked_for_as_inspect_reports_them()
+    {
+        // As Moby 29 reports `--device microsoft.com/dxg=all` and `--gpus all` side by side.
+        const string json = """
+            {"Id":"x","HostConfig":{"DeviceRequests":[
+              {"Driver":"cdi","Count":0,"DeviceIDs":["microsoft.com/dxg=all"],"Capabilities":null,"Options":null},
+              {"Driver":"","Count":-1,"DeviceIDs":null,"Capabilities":[["gpu"]],"Options":{}}]}}
+            """;
+        var inspect = System.Text.Json.JsonSerializer.Deserialize<FreeHarbor.Core.Api.ContainerInspect>(json)!;
+
+        Assert.Equal(["microsoft.com/dxg=all", "GPU: all"], DeviceUse.Held(inspect.HostConfig.DeviceRequests));
+    }
+
+    [Fact]
+    public void A_gpu_request_by_count_or_id_says_which_and_none_says_nothing()
+    {
+        Assert.Equal(["GPU: 1"], DeviceUse.Held([new() { Count = 1, Capabilities = [["gpu"]] }]));
+        Assert.Equal(["GPU: 0,2"], DeviceUse.Held([new() { DeviceIds = ["0", "2"], Capabilities = [["gpu", "utility"]] }]));
+        Assert.Empty(DeviceUse.Held(null));
+        Assert.Empty(DeviceUse.Held([]));
+    }
+
     private sealed class Recording(ComposeResult answer) : IComposeCli
     {
         public string[] Arguments { get; private set; } = [];

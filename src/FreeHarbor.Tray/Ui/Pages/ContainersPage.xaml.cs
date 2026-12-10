@@ -404,6 +404,7 @@ internal partial class ContainersPage : System.Windows.Controls.UserControl
         {
             _outputFor = output?.Id;
             Output.ItemsSource = null;
+            DeviceChip.Visibility = Visibility.Collapsed;
             if (output is not null)
             {
                 _ = ReadOutputAsync(output.Id);
@@ -445,6 +446,13 @@ internal partial class ContainersPage : System.Windows.Controls.UserControl
         try
         {
             var container = await _api.InspectAsync(id).ConfigureAwait(true);
+            if (string.Equals(_outputFor, id, StringComparison.Ordinal))
+            {
+                var held = Core.Engine.Devices.DeviceUse.Held(container.HostConfig.DeviceRequests);
+                DeviceChipText.Text = string.Join("  ", held);
+                DeviceChip.Visibility = held.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+
             await using var stream = await _api.LogsAsync(id, tail: 200, follow: false).ConfigureAwait(true);
             var frames = new LogFrames(stream, framed: !container.Config.Tty);
             var chunks = new List<LogChunk>();

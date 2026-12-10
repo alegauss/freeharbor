@@ -1287,6 +1287,15 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <Button x:Name="OutputOpenLog" Content="Open log" Click="OpenLogs" Margin="12,0,0,0"
                 Style="{StaticResource TextLink}" VerticalAlignment="Center" />
+        <!-- The devices this service holds (DD372), read from the same inspect the output needs, so a
+             GPU workload says it has the GPU where somebody looks at why it is slow. -->
+        <Border x:Name="DeviceChip" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,1"
+                CornerRadius="9" BorderThickness="1" VerticalAlignment="Center"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+          <TextBlock x:Name="DeviceChipText" FontSize="11"
+                     FontFamily="Cascadia Mono, Consolas, Courier New"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Border>
       </StackPanel>
       <Border Padding="12,10" CornerRadius="6" BorderThickness="1"
               BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"

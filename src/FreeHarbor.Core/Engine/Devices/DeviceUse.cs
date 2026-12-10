@@ -113,6 +113,35 @@ public static class DeviceUse
         ? ["run", "--rm", "--gpus", "all", GlibcImage, "nvidia-smi"]
         : ["run", "--rm", "--device", Request(device), ShellImage, "ls", "-l", "/dev"];
 
+    /// <summary>The devices a container holds, named as it asked for them (DD372).</summary>
+    /// <param name="requests">Its device requests, from inspect.</param>
+    /// <returns>Such as <c>nvidia.com/gpu=all</c> or <c>GPU: all</c>; empty where it asked for none.</returns>
+    public static IReadOnlyList<string> Held(IEnumerable<Api.DeviceRequest>? requests)
+    {
+        var held = new List<string>();
+        foreach (var request in requests ?? [])
+        {
+            var ids = request.DeviceIds ?? [];
+            if (string.Equals(request.Driver, "cdi", StringComparison.OrdinalIgnoreCase))
+            {
+                held.AddRange(ids);
+            }
+            else if ((request.Capabilities ?? []).Any(set => set.Contains("gpu", StringComparer.OrdinalIgnoreCase)))
+            {
+                var which = request.Count < 0
+                    ? "all"
+                    : request.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                held.Add($"GPU: {(ids.Count > 0 ? string.Join(',', ids) : which)}");
+            }
+            else
+            {
+                held.AddRange(ids);
+            }
+        }
+
+        return [.. held.Where(name => name.Length > 0).Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>What the page says above a test's output.</summary>
     /// <param name="device">The device tested.</param>
     /// <param name="result">What came back.</param>

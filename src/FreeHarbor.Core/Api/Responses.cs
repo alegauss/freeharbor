@@ -463,6 +463,35 @@ public sealed record ContainerHostConfig
     /// </remarks>
     [JsonPropertyName("PortBindings")]
     public IReadOnlyDictionary<string, IReadOnlyList<PortPublish>?>? PortBindings { get; init; }
+
+    /// <summary>The devices it asked for: <c>--gpus</c>, and every CDI name (DD372).</summary>
+    [JsonPropertyName("DeviceRequests")]
+    public IReadOnlyList<DeviceRequest>? DeviceRequests { get; init; }
+}
+
+/// <summary>One device request, as inspect reports it (DD372).</summary>
+/// <remarks>
+/// <c>docker run --device vendor.com/class=name</c> and Compose's <c>devices:</c> arrive as driver
+/// <c>cdi</c> with the names in <see cref="DeviceIds"/>; <c>--gpus</c> and <c>gpus:</c> as a request
+/// for the <c>gpu</c> capability with a count or ids.
+/// </remarks>
+public sealed record DeviceRequest
+{
+    /// <summary>The driver, empty for whichever registered one claims the capabilities.</summary>
+    [JsonPropertyName("Driver")]
+    public string? Driver { get; init; }
+
+    /// <summary>How many, -1 for all.</summary>
+    [JsonPropertyName("Count")]
+    public int Count { get; init; }
+
+    /// <summary>Which ones, by id or CDI name.</summary>
+    [JsonPropertyName("DeviceIDs")]
+    public IReadOnlyList<string>? DeviceIds { get; init; }
+
+    /// <summary>Alternatives of capability sets, such as <c>[["gpu"]]</c>.</summary>
+    [JsonPropertyName("Capabilities")]
+    public IReadOnlyList<IReadOnlyList<string>>? Capabilities { get; init; }
 }
 
 /// <summary>One host endpoint a container port was published to.</summary>
