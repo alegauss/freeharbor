@@ -12,6 +12,11 @@ namespace FreeHarbor.Core.Engine;
 /// <param name="LastError">The function that recorded the most recent one, or null.</param>
 /// <param name="BlocksKb">How large the filesystem says it is, in kilobytes.</param>
 /// <param name="UsedKb">How much of it is in use, in kilobytes.</param>
+/// <param name="Nvidia">
+/// Whether an NVIDIA GPU reaches the distribution and is offered to containers (DD364):
+/// <c>offered</c>, <c>present</c> (the driver's libraries are there and no spec is), <c>none</c>,
+/// or null where it would not say.
+/// </param>
 /// <remarks>
 /// <para><b>One reading for two callers.</b> The start check asks whether anything is wrong (DD200)
 /// and the Engine page shows a user what the answer was made of (DD197). Those are the same six
@@ -29,7 +34,8 @@ public sealed record DistributionState(
     string? FirstError,
     string? LastError,
     long? BlocksKb,
-    long? UsedKb)
+    long? UsedKb,
+    string? Nvidia = null)
 {
     /// <summary>The one shell call that answers all of it.</summary>
     /// <remarks>
@@ -45,7 +51,11 @@ public sealed record DistributionState(
         + "echo first=$(cat $s/first_error_func 2>/dev/null || echo unknown); "
         + "echo last=$(cat $s/last_error_func 2>/dev/null || echo unknown); "
         + "echo blocks=$(df -k / | awk 'NR==2{print $2}'); "
-        + "echo used=$(df -k / | awk 'NR==2{print $3}')";
+        + "echo used=$(df -k / | awk 'NR==2{print $3}'); "
+        + "echo nvidia=$(if [ -e " + Devices.DeviceProviders.SpecDirectory + "/"
+        + Devices.NvidiaDeviceProvider.SpecFileName + " ]; then echo offered; "
+        + "elif [ -e " + Devices.NvidiaDeviceProvider.WslLib + "/libcuda.so.1 ]; then echo present; "
+        + "else echo none; fi)";
 
     /// <summary>Whether the root is still writable.</summary>
     /// <remarks>
@@ -86,7 +96,8 @@ public sealed record DistributionState(
                 Said(fields, "first"),
                 Said(fields, "last"),
                 Number(fields, "blocks"),
-                Number(fields, "used"));
+                Number(fields, "used"),
+                Said(fields, "nvidia"));
     }
 
     private static string? Said(Dictionary<string, string> fields, string name) =>

@@ -1162,9 +1162,13 @@ public sealed class WslDaemonProcess : IDaemonProcess
     /// <remarks>
     /// Internal and separate because <see cref="Launch"/> cannot be reached without a real
     /// <c>wsl.exe</c>, and this string is the whole of what DD288 changed about it.
+    ///
+    /// <para>The device providers run first (DD364): a CDI spec has to be on disk before dockerd
+    /// starts, because Moby decides at startup which device drivers it registers.</para>
     /// </remarks>
     internal static string LaunchScript(string? minimum) =>
-        EngineApiFloor.ShellPrefix(minimum)
+        Devices.DeviceProviders.ShellPrefix(Devices.DeviceProviders.BuiltIn)
+        + EngineApiFloor.ShellPrefix(minimum)
         + $"exec /usr/local/bin/dockerd -H unix://{EngineLifecycle.SocketPath} "
         + $">>{EngineLifecycle.LogPath} 2>&1";
 

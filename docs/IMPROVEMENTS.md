@@ -65,31 +65,6 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
-### §DD364 NVIDIA GPU for containers, through CDI device providers
-
-Found running Ollama in compose on an RTX 4060 (driver 610.74), Moby 29.9.3, Alpine 3.24
-distro. gpus: all fails with "failed to discover GPU vendor from CDI: no known GPU
-vendor found"; driver: nvidia fails with "could not select device driver nvidia". The
-distro already has /dev/dxg and /usr/lib/wsl/lib (libcuda, libnvidia-ml); docker info
-shows only runc and empty CDI dirs. The hardware is reachable; the wiring is missing.
-
-The seam is CDI, not the NVIDIA toolkit. CDI is Moby's vendor-neutral device description
-(device nodes, mounts, env, hooks), on by default since Moby 28, and the error above
-shows gpus: all already resolving through it. The toolkit is glibc, does not run on
-Alpine, and its CDI hooks would run it on the host. So FreeHarbor gets a DeviceProvider
-interface: each provider detects its hardware and returns a spec, and engine start
-writes them to /var/run/cdi before dockerd. Nothing is forked; a new vendor is one
-provider (DD371), and DD370 opens the door to user specs.
-
-The NVIDIA provider: detect on Windows (display adapter, plus libcuda.so.1 under
-/usr/lib/wsl/lib), emit nvidia.com/gpu=all with /dev/dxg, read-only mounts of
-/usr/lib/wsl/lib and the nv folder under /usr/lib/wsl/drivers, and LD_LIBRARY_PATH, as
-nvidia-ctk cdi generate --mode=wsl does minus its ldcache hook.
-
-Verify first whether Moby 29 maps driver: nvidia to CDI; if not, docs give the CDI
-compose spelling. read health reports GPU present/exposed. Done when ollama/ollama with
-gpus: all names the card in its log.
-
 ### §DD365 Moving the engine disk to another drive
 
 EnginePaths.Distribution is Root\distro, a constant under %LOCALAPPDATA%, and

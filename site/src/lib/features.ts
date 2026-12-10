@@ -103,6 +103,20 @@ export const features: FeatureRecord[] = [
           " downloads and verifies and stops before WSL2 is touched. Both change nothing outside this tool's own directory.",
         ],
       },
+      {
+        heading: "An NVIDIA GPU, without the toolkit",
+        body: [
+          "WSL2 already passes an NVIDIA card through to the distribution. Each engine start checks for it and writes a CDI spec that hands it to containers, so ",
+          { code: "--gpus all" },
+          " and Compose's ",
+          { code: "driver: nvidia" },
+          " reach it, and so does the CDI spelling, ",
+          { code: "--device nvidia.com/gpu=all" },
+          ". Nothing from NVIDIA is installed in the distribution. ",
+          { code: "read health" },
+          " says whether the card was offered.",
+        ],
+      },
     ],
   },
   {

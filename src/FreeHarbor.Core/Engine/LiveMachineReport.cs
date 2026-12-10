@@ -76,7 +76,7 @@ public sealed class LiveMachineReport(
                 new MachineGroup("Filesystem", Filesystem(state)),
                 new MachineGroup("Errors", Errors(state)),
                 new MachineGroup("Disk", Disk(state)),
-                new MachineGroup("Engine", Engine(answering)),
+                new MachineGroup("Engine", Engine(answering, state)),
             ]);
     }
 
@@ -232,7 +232,8 @@ public sealed class LiveMachineReport(
     internal static string Speaks(string newest, string oldest) =>
         oldest.Length == 0 ? newest : $"{newest} (accepts {oldest} and later)";
 
-    private static IReadOnlyList<MachineReading> Engine((bool Answered, string? Version) engine) =>
+    private static IReadOnlyList<MachineReading> Engine(
+        (bool Answered, string? Version) engine, DistributionState? state) =>
     [
         new MachineReading(
             "pipe",
@@ -240,7 +241,23 @@ public sealed class LiveMachineReport(
                 ? $@"answers on \\.\pipe\{EnginePipeRelay.DefaultPipeName}"
                 : "no answer"),
         new MachineReading("API version", engine.Version ?? MachineReport.Unread),
+        new MachineReading("NVIDIA GPU", Gpu(state?.Nvidia)),
     ];
+
+    /// <summary>The GPU reading, from what the distribution said about it (DD364).</summary>
+    /// <param name="said">The probe's word: <c>offered</c>, <c>present</c>, <c>none</c>, or null.</param>
+    /// <returns>The value the page and <c>read health</c> show.</returns>
+    /// <remarks>
+    /// <c>present</c> is the one that needs a sentence: the driver is there and no spec is, which is
+    /// an engine started by a build from before DD364, and a restart is the whole fix.
+    /// </remarks>
+    internal static string Gpu(string? said) => said switch
+    {
+        "offered" => "offered to containers as nvidia.com/gpu=all (--gpus all)",
+        "present" => "present, not offered yet: restart the engine",
+        "none" => "none reaches the engine",
+        _ => MachineReport.Unread,
+    };
 
     /// <summary>Take one reading, or nothing where taking it went wrong.</summary>
     /// <typeparam name="T">What is being read.</typeparam>

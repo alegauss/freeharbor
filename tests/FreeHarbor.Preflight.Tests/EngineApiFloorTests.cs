@@ -1,4 +1,5 @@
 using FreeHarbor.Core.Engine;
+using FreeHarbor.Core.Engine.Devices;
 using FreeHarbor.Core.Settings;
 using FreeHarbor.Tray.Cli;
 using Xunit;
@@ -58,8 +59,10 @@ public sealed class EngineApiFloorTests : IDisposable
     [Fact]
     public void An_engine_with_nothing_set_starts_exactly_as_before()
     {
+        // The device providers run first (DD364) and are the only thing in front of the exec.
         Assert.Equal(
-            $"exec /usr/local/bin/dockerd -H unix://{EngineLifecycle.SocketPath} "
+            DeviceProviders.ShellPrefix(DeviceProviders.BuiltIn)
+            + $"exec /usr/local/bin/dockerd -H unix://{EngineLifecycle.SocketPath} "
             + $">>{EngineLifecycle.LogPath} 2>&1",
             WslDaemonProcess.LaunchScript(null));
     }
@@ -69,7 +72,7 @@ public sealed class EngineApiFloorTests : IDisposable
     {
         var script = WslDaemonProcess.LaunchScript("1.24");
 
-        Assert.StartsWith("export DOCKER_MIN_API_VERSION=1.24; exec /usr/local/bin/dockerd ", script,
+        Assert.Contains("export DOCKER_MIN_API_VERSION=1.24; exec /usr/local/bin/dockerd ", script,
             StringComparison.Ordinal);
     }
 
