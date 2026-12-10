@@ -14,8 +14,6 @@
 
 ## Block E — Images, volumes and networks
 
-- 📋 **DD373** (deps: —) **Every Images refresh replaces every row, so selected images lose their selection on any engine event** — ImageRow's UsedBy list compares by reference, so the live list never sees an unchanged row, and Save works on the selection. → §DD373
-
 ## Block F — Installer and distribution (free, Apache 2.0)
 
 - 📋 **DD290** (deps: winget-pkgs moderator approval) **winget install alegauss.FreeHarbor finds nothing while the first winget-pkgs pull request waits for moderators** — The terminal is where a developer looks for a Docker replacement, and the README cannot name the command until the package is live. → §DD290

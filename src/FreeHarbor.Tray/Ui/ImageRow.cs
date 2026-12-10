@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreeHarbor.Core;
 using FreeHarbor.Core.Api;
 
 namespace FreeHarbor.Tray.Ui;
@@ -193,7 +194,8 @@ public sealed record ImageRow(
                         split > 0 ? tag![..split] : "<none>",
                         split > 0 ? tag![(split + 1)..] : "<none>",
                         image.Size,
-                        holders.TryGetValue(image.Id, out var names) ? names : [],
+                        // By value, so a refresh over the same answer keeps the row (DD373).
+                        holders.TryGetValue(image.Id, out var names) ? names.ToValueList() : ValueList<string>.Empty,
                         tag is null,
                         image.Id);
                 })

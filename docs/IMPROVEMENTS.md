@@ -113,25 +113,6 @@ size and at a tall size; at the tall size the picture must not change.
 
 ## Block E — Images, volumes and networks
 
-### §DD373 Image rows that compare by value
-
-ImageRow is a positional record whose UsedBy is an IReadOnlyList<string>, and a record's
-generated Equals compares that list by reference. ImageRow.From builds a fresh list for
-every row on every refresh, so LiveRows' value-equality check (which exists so a refresh
-does not regenerate every row) never finds two rows equal: each image event replaces
-every item in the ObservableCollection. The visible cost since DD368 is the selection:
-Save takes the selected rows, and a container starting elsewhere deselects them all.
-
-The fix is ImageRow's own Equals and GetHashCode, comparing UsedBy by sequence
-(SequenceEqual, ordinal) and every other member as the record does, with a test that two
-rows built by two calls of ImageRow.From over the same daemon answers are equal, and one
-that a LiveRows refresh over them keeps the item instances. VolumeRow and ContainerRow
-are checked for the same shape in the same change: any list member there has the same
-defect.
-
-Done when: refreshing the Images page over an unchanged daemon replaces no row, and a
-selection survives an unrelated container event.
-
 ## Block F — Installer and distribution (free, Apache 2.0)
 
 ### §DD290 DD290 — Seeing the winget submission through to a working install

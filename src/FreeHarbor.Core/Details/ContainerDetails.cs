@@ -262,7 +262,7 @@ public static class ContainerDetails
             description,
             icon,
             HueOf(name),
-            links,
+            links.ToValueList(),
             primary,
             First("freeharbor.group").Value)
         {
@@ -271,7 +271,7 @@ public static class ContainerDetails
             IconSource = iconFrom,
             LinksSource = linksSource,
             Pinned = First("freeharbor.pinned").Value is { } pinned
-                ? [.. pinned.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2)]
+                ? pinned.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2).ToValueList()
                 : [],
         };
     }

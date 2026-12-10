@@ -1,3 +1,4 @@
+using FreeHarbor.Core;
 using FreeHarbor.Core.Api;
 
 namespace FreeHarbor.Tray.Ui;
@@ -211,7 +212,8 @@ public sealed record VolumeRow(
                 .Select(volume => new VolumeRow(
                     volume.Name,
                     volume.UsageData is { Size: >= 0 } usage ? usage.Size : null,
-                    holders.TryGetValue(volume.Name, out var names) ? names : [],
+                    // By value, so a refresh over the same answer keeps the row (DD373).
+                    holders.TryGetValue(volume.Name, out var names) ? names.ToValueList() : ValueList<string>.Empty,
                     NobodyNamed(volume, stamped)))
                 .OrderBy(row => row.Name, StringComparer.Ordinal),
         ];

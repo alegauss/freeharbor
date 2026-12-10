@@ -242,6 +242,7 @@
 - ✅ **DD169** **Whether a volume is anonymous is guessed from its name being 64 hex characters, not read off the daemon's label** — The daemon's label decides where the list carries one, proven by any volume in it having one, and the sixty-four hex characters stay as the fallback for a daemon that stamps none.
 - ✅ **DD367** **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Remove unused on the Images page names every image no container uses, with count and size, then prunes them at once; a stopped container's images stay.
 - ✅ **DD368** **An image cannot be saved to a file or loaded from one in the window, only with docker save and docker load in a terminal** — Images save to a .tar or .tar.gz and load back from the page, naming tags restored and replaced (design recorded in `src/FreeHarbor.Core/Api/ImageArchive.cs`).
+- ✅ **DD373** **Every Images refresh replaces every row, so selected images lose their selection on any engine event** — Image, volume and container rows build their lists as value lists, so a refresh over unchanged answers keeps every row (design recorded in `src/FreeHarbor.Core/ValueList.cs`).
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 

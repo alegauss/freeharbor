@@ -137,6 +137,38 @@ public sealed class LiveRowsTests
     }
 
     [Fact]
+    public async Task An_image_refresh_over_unchanged_answers_keeps_every_row_instance()
+    {
+        // DD373: a selection is held on the instances, so a refresh that replaced them deselected
+        // every image Save was about to write.
+        var machine = new FreeHarbor.Core.Fixtures.SampleMachine();
+        var images = await machine.ImagesAsync();
+        var containers = await machine.ContainersAsync();
+
+        OnUiThread(() =>
+        {
+            var was = Motion.Still;
+            Motion.Still = true;
+            try
+            {
+                var host = new ItemsControl();
+                var live = new LiveRows<ImageRow>(host, row => row.Id);
+                var first = ImageRow.From(images, containers);
+                live.Show(first);
+                live.Show(ImageRow.From(images, containers));
+
+                var shown = ((IEnumerable)host.ItemsSource).Cast<ImageRow>().ToList();
+                Assert.Equal(first.Count, shown.Count);
+                Assert.All(shown, row => Assert.Contains(first, original => ReferenceEquals(original, row)));
+            }
+            finally
+            {
+                Motion.Still = was;
+            }
+        });
+    }
+
+    [Fact]
     public void An_emptied_list_empties()
     {
         WithList((host, live) =>

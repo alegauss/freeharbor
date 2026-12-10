@@ -17,6 +17,7 @@
 ## Block E — Images, volumes and networks
 
 - ✅ **DD367** **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Unused images have their own method and button, never the dangling prune minus its filter; the daemon counts stopped containers as users (moby's containerd store).
+- ✅ **DD373** **Every Images refresh replaces every row, so selected images lose their selection on any engine event** — Rows get value-equal list members from a ValueList type, not a hand-written Equals per row, which the next added member would fall out of.
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 

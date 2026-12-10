@@ -1,3 +1,4 @@
+using FreeHarbor.Core;
 using FreeHarbor.Core.Api;
 using FreeHarbor.Core.Details;
 using FreeHarbor.Core.Engine;
@@ -599,9 +600,10 @@ public sealed record ContainerRow(
                 .FirstOrDefault(link => link is not null),
 
             // DD298: every link, so a project of ten can put the rest behind a menu.
-            ProjectLinks = [.. children
+            ProjectLinks = children
                 .OrderBy(child => child.Name, StringComparer.Ordinal)
-                .SelectMany(DetailView.EndpointsOf)],
+                .SelectMany(DetailView.EndpointsOf)
+                .ToValueList(),
             Collapsed = collapsed,
         };
     }
@@ -1476,7 +1478,7 @@ public sealed record ContainerRow(
             container.ImageName,
             container.State,
             container.Status,
-            ports,
+            ports.ToValueList(),
             container.Id)
         {
             Project = project,
@@ -1495,7 +1497,7 @@ public sealed record ContainerRow(
             Service = service,
             OpenLink = Openable(details, ports),
             DependsOn = ComposeOrder.DependenciesIn(
-                Label(container, ComposeOrder.DependsOnLabel)),
+                Label(container, ComposeOrder.DependsOnLabel)).ToValueList(),
         };
     }
 
