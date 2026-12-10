@@ -4,11 +4,13 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- 📋 **DD372** (deps: DD370 ✅) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — The person who wants a GPU in Ollama knows the card, not CDI, and should get from detection to a working compose without reading a spec format. → §DD372
+- ⏳ **DD372** (deps: DD370 ✅) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — Disable/Enable, the Add device form, Import spec, container chips, adapter details, and an NVIDIA Test after a restart. → §DD372
 
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
+
+- 📋 **DD374** (deps: —) **The Engine page does not scroll, so at the default window height its panels push the journal off the bottom** — The journal is what the page is for, and a reader who opens it on a misbehaving machine sees readings and no log. → §DD374
 
 ## Block D — Container operations (what a user came to do)
 

@@ -87,6 +87,7 @@ internal sealed partial class EnginePage : System.Windows.Controls.UserControl
         _machine = seams.Machine;
         _work = seams.Work;
         _interlude = seams.Interlude;
+        _deviceTest = seams.DeviceTest;
         Show(RepairPrompt.Idle, steps: null);
 
         Lines.ItemsSource = _view.Lines;
@@ -163,6 +164,7 @@ internal sealed partial class EnginePage : System.Windows.Controls.UserControl
         }
 
         Machine.ItemsSource = _readings?.Groups;
+        DrawDevices(_readings?.Devices ?? []);
 
         // The verdict rather than a caption, and it is the same sentence `read health` prints
         // (DD198). A heading that always said the same thing was a row of numbers with no reading

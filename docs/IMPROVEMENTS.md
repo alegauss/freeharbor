@@ -90,6 +90,25 @@ and the copied snippet starts Ollama on the GPU unchanged.
 
 ## Block C — The window (claude-tray's elements)
 
+### §DD374 The Engine page's journal needs a floor
+
+The Engine page is one Grid whose last row, the journal, takes whatever height is left.
+Above it sit the digest, the machine panel (five reading groups, the check's prompt and
+its transcript), the Devices line DD372 added and the journal path. At the capture's
+window size, which is close to the window's default, the machine panel alone reaches the
+bottom, so the journal row gets no height at all and the page shows no log. A transcript
+from Check filesystem (MaxHeight 150) pushes it further.
+
+Measured on 10 December 2026 with `--capture-window <png> engine --fixture`: the page
+ends at the Devices heading and the journal and its empty state are both off the bottom.
+
+Build: give the journal a floor (a MinHeight of about eight lines) and put everything
+above it in a ScrollViewer whose height is what the floor leaves, so a short window
+scrolls the panels and always shows some log. The alternative, folding the machine
+groups behind a Show button the way the Devices cards fold, hides the readings this page
+exists to show first, so it is the worse choice. Capture before and after at the default
+size and at a tall size; at the tall size the picture must not change.
+
 ## Block D — Container operations (what a user came to do)
 
 ## Block E — Images, volumes and networks

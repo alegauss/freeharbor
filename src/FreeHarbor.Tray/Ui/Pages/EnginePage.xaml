@@ -17,6 +17,7 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" /><!-- what it adds up to, and the two controls -->
       <RowDefinition Height="Auto" /><!-- what state the machine under the engine is in (DD197) -->
+      <RowDefinition Height="Auto" /><!-- the devices containers can ask for (DD372) -->
       <RowDefinition Height="Auto" /><!-- where the file is -->
       <RowDefinition Height="*" />   <!-- the journal itself -->
     </Grid.RowDefinitions>
@@ -166,13 +167,82 @@
 
     <!-- Selectable, and that is the point of it being here rather than in a tooltip: somebody
          attaching this to a bug report needs the path in their clipboard, not read out to them. -->
-    <TextBox Grid.Row="2" x:Name="Where" Margin="0,0,0,8"
+    <!-- One card per device the engine resolves (DD372), read with the machine panel above because
+         the list comes out of the same read of the distribution. A card carries what a compose file
+         asks for and the two snippets that ask for it, so the person who wants a GPU in a container
+         gets there without learning CDI; Test proves the request here rather than in a compose up. -->
+    <Border Grid.Row="2" x:Name="DevicesPane" Margin="0,0,0,8" CornerRadius="6" Padding="10,8"
+            Background="{DynamicResource LayerFillColorDefaultBrush}"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+      <StackPanel>
+        <!-- One line until asked for. The page does not scroll, the journal takes what is left, and
+             at the window's default height the cards pushed it off the bottom: the devices are what
+             somebody opens deliberately, the journal is what this page is for. -->
+        <Grid>
+          <TextBlock x:Name="DevicesHeading" FontSize="12" VerticalAlignment="Center"
+                     Margin="0,0,96,0" TextWrapping="Wrap"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Button x:Name="ShowDevices" Content="Show" Click="ToggleDevices"
+                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                  Padding="12,2" FontSize="12" />
+        </Grid>
+        <ItemsControl x:Name="DeviceCards" Margin="0,6,0,0" Visibility="Collapsed">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Margin="0,0,8,6" Padding="10,6" CornerRadius="4" MinWidth="240"
+                      BorderThickness="1"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontSize="12"
+                             FontFamily="Cascadia Mono, Consolas, Courier New"
+                             Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                  <TextBlock Text="{Binding Source}" FontSize="11" Margin="0,2,0,0"
+                             Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                  <TextBlock Text="{Binding State}" FontSize="11" Margin="0,2,0,0"
+                             MaxWidth="360" HorizontalAlignment="Left" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                              Visibility="{Binding Actions}">
+                    <Button Content="Test" Click="TestDevice" Tag="{Binding}"
+                            Padding="12,2" Margin="0,0,8,0" FontSize="12" />
+                    <Button Content="Copy for compose" Click="CopyForCompose" Tag="{Binding}"
+                            Padding="12,2" Margin="0,0,8,0" FontSize="12" />
+                    <Button Content="Copy for docker run" Click="CopyForDockerRun" Tag="{Binding}"
+                            Padding="12,2" FontSize="12" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <!-- What the last test printed. Selectable and monospace, as the check's transcript is:
+             nvidia-smi's table is the thing somebody pastes into a bug report. -->
+        <StackPanel x:Name="DeviceTested" Visibility="Collapsed" Margin="0,4,0,0">
+          <TextBlock x:Name="DeviceVerdict" FontSize="12"
+                     Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <TextBox x:Name="DeviceOutput" Margin="0,4,0,0" MaxHeight="150"
+                   IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                   Padding="0" FontSize="11" TextWrapping="NoWrap"
+                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                   FontFamily="Cascadia Mono, Consolas, Courier New"
+                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBox Grid.Row="3" x:Name="Where" Margin="0,0,0,8"
              IsReadOnly="True" BorderThickness="0" Background="Transparent"
              Padding="0" FontSize="12"
              FontFamily="Cascadia Mono, Consolas, Courier New"
              Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
-    <Border Grid.Row="3" x:Name="LogPane" CornerRadius="6" Padding="2"
+    <Border Grid.Row="4" x:Name="LogPane" CornerRadius="6" Padding="2"
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -207,7 +277,7 @@
     <!-- Designed, like the log window's. A machine whose engine has never been troubled leaves no
          file at all — DD137 made that deliberate — and a blank box says neither that nor "this
          could not be read", which are different answers to be looking at. -->
-    <StackPanel Grid.Row="3" x:Name="Empty" VerticalAlignment="Center"
+    <StackPanel Grid.Row="4" x:Name="Empty" VerticalAlignment="Center"
                 HorizontalAlignment="Center" Visibility="Collapsed">
       <TextBlock x:Name="EmptyHeadline" FontSize="16" HorizontalAlignment="Center"
                  Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

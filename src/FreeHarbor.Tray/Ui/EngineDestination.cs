@@ -29,5 +29,8 @@ internal static class EngineDestination
         new EngineJournalFile(),
         LiveMachineReport.OnThisMachine(),
         Cli.FilesystemWork.OnThisMachine(),
-        interlude ?? new NoInterlude());
+        interlude ?? new NoInterlude())
+    {
+        DeviceTest = new Core.Engine.Devices.CliDeviceTest(new Core.Agent.BundledComposeCli()),
+    };
 }

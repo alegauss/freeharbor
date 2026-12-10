@@ -73,4 +73,11 @@ public sealed record EngineSeams(
     IEngineJournal Journal,
     IMachineReport Machine,
     IFilesystemWork Work,
-    IEngineInterlude Interlude);
+    IEngineInterlude Interlude)
+{
+    /// <summary>
+    /// What the Devices section's Test runs (DD372). A fixture's by default, which refuses, so only
+    /// the wiring against this machine can start a container.
+    /// </summary>
+    public Devices.IDeviceTest DeviceTest { get; init; } = new Devices.NoDeviceTest();
+}

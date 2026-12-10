@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Cdi = FreeHarbor.Core.Engine.Devices;
 
 namespace FreeHarbor.Core.Engine;
 
@@ -26,7 +27,14 @@ public sealed record MachineGroup(string Title, IReadOnlyList<MachineReading> Re
 /// be the one nobody noticed.
 /// </remarks>
 public sealed record MachineHealth(
-    bool Well, string Summary, IReadOnlyList<MachineGroup> Groups);
+    bool Well, string Summary, IReadOnlyList<MachineGroup> Groups)
+{
+    /// <summary>
+    /// Every device the engine resolves, as the distribution reported it, for the Engine page's
+    /// Devices section (DD372). The same list the Engine group's <c>device</c> readings print.
+    /// </summary>
+    public IReadOnlyList<Cdi.ExposedDevice> Devices { get; init; } = [];
+}
 
 /// <summary>
 /// Where the Engine page's readings come from. The seam that makes the page capturable (DD197, L6).

@@ -151,6 +151,18 @@ export const features: FeatureRecord[] = [
           " lists every device with where it came from and why any was skipped. A hook in a spec runs as root inside the engine's distribution, so only add specs you trust.",
         ],
       },
+      {
+        heading: "Devices on the Engine page",
+        body: [
+          "The Engine page's Devices line opens one card per device: what a container asks for, where it came from, and why a skipped spec was skipped. Test runs a throwaway container that asks for the device and shows what it printed (",
+          { code: "nvidia-smi" },
+          " for the NVIDIA card). Copy for compose and Copy for docker run put the exact lines on the clipboard: ",
+          { code: "gpus: all" },
+          " for the NVIDIA card, the CDI name under ",
+          { code: "devices:" },
+          " for anything else.",
+        ],
+      },
     ],
   },
   {

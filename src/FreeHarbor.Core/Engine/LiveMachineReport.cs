@@ -77,7 +77,10 @@ public sealed class LiveMachineReport(
                 new MachineGroup("Errors", Errors(state)),
                 new MachineGroup("Disk", Disk(state)),
                 new MachineGroup("Engine", Engine(answering, state)),
-            ]);
+            ])
+        {
+            Devices = state?.Devices ?? [],
+        };
     }
 
     /// <summary>

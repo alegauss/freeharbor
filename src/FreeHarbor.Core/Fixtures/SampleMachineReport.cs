@@ -61,7 +61,19 @@ public sealed class SampleMachineReport : IMachineReport
             new MachineReading("pipe", @"answers on \\.\pipe\docker_engine"),
             new MachineReading("API version", "1.55 (accepts 1.40 and later)"),
         ]),
-        ]);
+        ])
+    {
+        // The three shapes the Devices section draws (DD372): a built-in provider's card, a second
+        // built-in beside it, and a spec of the user's skipped with its reason. The vendor is a
+        // made-up domain, so the picture names no product that was not tested here.
+        Devices =
+        [
+            new("built-in", "nvidia.com/gpu", "all", true, ""),
+            new("built-in", "microsoft.com/dxg", "all", true, ""),
+            new("accelerator.yaml", "example.com/accelerator", "0", false,
+                "/dev/accel0 is not in the distribution"),
+        ],
+    };
 
     /// <inheritdoc/>
     /// <remarks>
