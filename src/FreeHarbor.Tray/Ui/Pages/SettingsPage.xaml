@@ -68,13 +68,80 @@
       <Setter Property="FontFamily" Value="{x:Static ui:Palette.Mono}" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
     </Style>
+
+    <!-- The sidebar item, as claude-tray's settings draw it: a Button templated flat, so Tab, Enter
+         and a screen reader reach it, and the selection is an accent bar plus a subtle fill that
+         SelectPage sets. -->
+    <Style x:Key="NavItem" TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" CornerRadius="6">
+              <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="NavAccent" TargetType="Border">
+      <Setter Property="Width" Value="3" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="2,8,0,8" />
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+    </Style>
+    <Style x:Key="NavText" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="16,0,0,0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+    <Style x:Key="PaneTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,4,0,20" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
   </UserControl.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="10,10,10,20" MaxWidth="920" HorizontalAlignment="Center">
+  <!-- A fixed sidebar and the selected section beside it, as claude-tray's Settings are laid out.
+       Each pane scrolls on its own, so the sidebar never leaves the screen. -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="216" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
 
-      <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,20"
-                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+      <StackPanel Margin="12,16,12,12">
+        <Button x:Name="NavDetails" Style="{StaticResource NavItem}" Click="NavChosen" Tag="Details"
+                AutomationProperties.Name="Project details">
+          <Grid>
+            <Border x:Name="AccentDetails" Style="{StaticResource NavAccent}" />
+            <TextBlock Text="Project details" Style="{StaticResource NavText}" />
+          </Grid>
+        </Button>
+        <Button x:Name="NavEngine" Style="{StaticResource NavItem}" Click="NavChosen" Tag="Engine"
+                AutomationProperties.Name="Engine">
+          <Grid>
+            <Border x:Name="AccentEngine" Style="{StaticResource NavAccent}" />
+            <TextBlock Text="Engine" Style="{StaticResource NavText}" />
+          </Grid>
+        </Button>
+      </StackPanel>
+    </Border>
+
+  <ScrollViewer x:Name="DetailsPane" Grid.Column="1"
+                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,10,24,20" MaxWidth="920" HorizontalAlignment="Stretch">
+
+      <TextBlock Text="Project details" Style="{StaticResource PaneTitle}" />
 
       <TextBlock Text="Where edits to names, descriptions and icons are saved" Style="{StaticResource SectionHead}" />
       <TextBlock Style="{StaticResource SectionLead}"
@@ -179,10 +246,18 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+
+  <ScrollViewer x:Name="EnginePane" Grid.Column="1" Visibility="Collapsed"
+                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,10,24,20" MaxWidth="920" HorizontalAlignment="Stretch">
+
+      <TextBlock Text="Engine" Style="{StaticResource PaneTitle}" />
 
       <!-- DD365. Where the engine's disk is, read from WSL and never from a setting, and the move
            that is the remedy for a full C: drive. Behind it is the same move the move-engine verb runs. -->
-      <TextBlock Text="Engine disk" Style="{StaticResource SectionHead}" Margin="0,24,0,0" />
+      <TextBlock Text="Engine disk" Style="{StaticResource SectionHead}" />
       <TextBlock Style="{StaticResource SectionLead}"
                  Text="Every image, container and volume lives in this one file. Move it to another drive when this one fills up; the engine is stopped while it moves and starts again from the new place." />
       <Border CornerRadius="6" BorderThickness="1" Padding="16,12"
@@ -220,4 +295,5 @@
                  Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
     </StackPanel>
   </ScrollViewer>
+  </Grid>
 </UserControl>

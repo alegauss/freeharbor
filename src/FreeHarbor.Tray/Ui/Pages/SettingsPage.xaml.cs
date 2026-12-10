@@ -30,6 +30,44 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
         ReadOrder.ItemsSource = SavePreference.ReadOrder
             .Select((source, index) => $"{(index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}. {source}")
             .ToList();
+
+        // Once now, for the pane and the accent bar, and again when loaded: the highlight brush is in
+        // the window's Fluent resources, which a page has no way to reach before it is in a window.
+        SelectPage(Page);
+        Loaded += (_, _) => SelectPage(Page);
+    }
+
+    /// <summary>The sections the sidebar names, in its order.</summary>
+    internal static IReadOnlyList<string> Pages { get; } = ["Details", "Engine"];
+
+    /// <summary>The section on screen; kept across visits, like the window's own destination.</summary>
+    internal string Page { get; private set; } = "Details";
+
+    private void NavChosen(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string page })
+        {
+            SelectPage(page);
+        }
+    }
+
+    /// <summary>Show one section and mark it in the sidebar, as claude-tray's settings do.</summary>
+    /// <param name="page">One of <see cref="Pages"/>; anything else shows the first.</param>
+    internal void SelectPage(string page)
+    {
+        Page = Pages.Contains(page) ? page : Pages[0];
+        var details = Page == "Details";
+
+        DetailsPane.Visibility = details ? Visibility.Visible : Visibility.Collapsed;
+        EnginePane.Visibility = details ? Visibility.Collapsed : Visibility.Visible;
+        AccentDetails.Visibility = details ? Visibility.Visible : Visibility.Collapsed;
+        AccentEngine.Visibility = details ? Visibility.Collapsed : Visibility.Visible;
+
+        var selected = TryFindResource("SubtleFillColorSecondaryBrush") as System.Windows.Media.Brush
+            ?? System.Windows.Media.Brushes.Transparent;
+        var clear = System.Windows.Media.Brushes.Transparent;
+        NavDetails.Background = details ? selected : clear;
+        NavEngine.Background = details ? clear : selected;
     }
 
     /// <summary>Draw what is remembered now: an edit dialog may have changed it since the last visit.</summary>
