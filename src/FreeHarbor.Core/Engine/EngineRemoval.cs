@@ -130,7 +130,7 @@ public sealed class EngineRemoval
         ArgumentNullException.ThrowIfNull(paths);
         try
         {
-            return SizeOf(paths.Distribution);
+            return SizeOf(paths.DistributionDirectory);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

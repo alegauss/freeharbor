@@ -330,7 +330,7 @@ public sealed class FilesystemRepair
     }
 
     /// <summary>Where WSL keeps the distribution's filesystem.</summary>
-    private string VirtualDisk => Path.Combine(_paths.Distribution, "ext4.vhdx");
+    private string VirtualDisk => _paths.VirtualDisk;
 
     /// <summary>Ask the engine's distribution which filesystem it is running on.</summary>
     /// <returns>What it said, which carries the UUID where it could answer.</returns>

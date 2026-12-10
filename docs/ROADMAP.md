@@ -4,7 +4,7 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- 📋 **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — Images and volumes grow to tens of gigabytes, and a full C: stops the engine and Windows alike while D: sits empty. → §DD365
+- ⏳ **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — The move itself is left: wsl --manage --move with an export fallback, the Settings row, and a preflight row that accepts a moved disk. → §DD365
 - 📋 **DD370** (deps: DD364 ✅) **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — Device vendors move faster than this project, so a user holding a CDI spec for their device should not wait for a release to use it. → §DD370
 - 💭 **DD371** (deps: DD364 ✅) **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — The same laptop that has no NVIDIA card often has an Intel or AMD GPU that Mesa d3d12 or DirectML could use for inference and video work. → §DD371
 - 📋 **DD372** (deps: DD370) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — The person who wants a GPU in Ollama knows the card, not CDI, and should get from detection to a working compose without reading a spec format. → §DD372
@@ -26,7 +26,7 @@
 
 - 📋 **DD290** (deps: winget-pkgs moderator approval) **winget install alegauss.FreeHarbor finds nothing while the first winget-pkgs pull request waits for moderators** — The terminal is where a developer looks for a Docker replacement, and the README cannot name the command until the package is live. → §DD290
 - 📋 **DD292** (deps: DD312 ✅, DD313 ✅, DD314 ✅, DD316 ✅, DD317 ✅, DD362 ⏸) **Every first download meets a SmartScreen warning, because the installer is not signed** — claude-tray reached the Store (T412), so what is left is the listing and the submission once the package installs and works without admin. → §DD292
-- 📋 **DD366** (deps: DD365) **Neither the installer nor the Store copy's Setup page asks where the engine disk goes, so it always lands on C:** — A user who already knows C: is small has to install, then move gigabytes they could have placed right the first time. → §DD366
+- 📋 **DD366** (deps: DD365 ⏳) **Neither the installer nor the Store copy's Setup page asks where the engine disk goes, so it always lands on C:** — A user who already knows C: is small has to install, then move gigabytes they could have placed right the first time. → §DD366
 
 ## Block G — The agent surface (an agent operates this, and pays in tokens)
 

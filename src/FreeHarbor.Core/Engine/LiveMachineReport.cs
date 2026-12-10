@@ -158,7 +158,7 @@ public sealed class LiveMachineReport(
     /// </remarks>
     private IReadOnlyList<MachineReading> Disk(DistributionState? state)
     {
-        var vhdx = Path.Combine(paths.Distribution, "ext4.vhdx");
+        var vhdx = paths.VirtualDisk;
         var length = Guarded(() => File.Exists(vhdx) ? (long?)new FileInfo(vhdx).Length : null);
         var charged = Guarded(() => FileOnDisk.Bytes(vhdx));
         var free = Guarded(() =>

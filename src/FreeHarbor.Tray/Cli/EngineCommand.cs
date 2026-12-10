@@ -91,7 +91,7 @@ internal static class EngineCommand
         // the console `--status` is being read at, without either growing its own copy.
         var paths = new EnginePaths();
         if (paths.DistributionRegistered
-            && WslFailure.Of(status.Detail, paths.DistributionName, paths.Distribution)
+            && WslFailure.Of(status.Detail, paths.DistributionName, paths.DistributionDirectory)
                 is { } failure)
         {
             foreach (var line in failure.Remedy)
@@ -816,7 +816,7 @@ internal static class EngineCommand
             if (paths.DistributionRegistered)
             {
                 foreach (var line in WslFailure
-                    .OfDirtyFilesystem("by hand:", paths.DistributionName, paths.Distribution)
+                    .OfDirtyFilesystem("by hand:", paths.DistributionName, paths.DistributionDirectory)
                     .Remedy)
                 {
                     Console.WriteLine($"  {line}");

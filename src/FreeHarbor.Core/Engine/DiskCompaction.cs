@@ -231,7 +231,7 @@ public sealed class DiskCompaction
     }
 
     /// <summary>Where the virtual disk sits on the Windows volume.</summary>
-    public string VirtualDiskPath => Path.Combine(_paths.Distribution, "ext4.vhdx");
+    public string VirtualDiskPath => _paths.VirtualDisk;
 
     /// <summary>Run the whole sequence.</summary>
     /// <param name="report">Called with each step as it lands.</param>
@@ -342,7 +342,7 @@ public sealed class DiskCompaction
         ArgumentNullException.ThrowIfNull(wsl);
         ArgumentNullException.ThrowIfNull(paths);
 
-        var vhdx = Path.Combine(paths.Distribution, "ext4.vhdx");
+        var vhdx = paths.VirtualDisk;
         long? onDisk = null;
         try
         {

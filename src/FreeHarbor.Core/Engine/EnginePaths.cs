@@ -44,13 +44,35 @@ public sealed class EnginePaths
     /// <param name="distributionName">
     /// The distribution this install owns. Defaults to what a fresh install creates.
     /// </param>
+    /// <remarks>
+    /// Never asks WSL where the distribution is: <see cref="DistributionDirectory"/> answers with
+    /// <see cref="Distribution"/> under this root. A layout built on a test's temporary folder must
+    /// not resolve, through the registry, to the real disk on the machine running the test.
+    /// </remarks>
     public EnginePaths(string root, string distributionName = CurrentDistribution)
+        : this(root, distributionName, static _ => null)
+    {
+    }
+
+    /// <summary>Construct the layout under an explicit root, with a registry to ask.</summary>
+    /// <param name="root">The directory this tool owns.</param>
+    /// <param name="distributionName">The distribution this install owns.</param>
+    /// <param name="registeredBasePath">
+    /// Where WSL says a distribution is, or <see langword="null"/> where it does not say;
+    /// <see cref="Wsl.RegisteredBasePath"/> on this machine.
+    /// </param>
+    public EnginePaths(
+        string root, string distributionName, Func<string, string?> registeredBasePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         ArgumentException.ThrowIfNullOrWhiteSpace(distributionName);
+        ArgumentNullException.ThrowIfNull(registeredBasePath);
         Root = root;
         DistributionName = distributionName;
+        _registeredBasePath = registeredBasePath;
     }
+
+    private readonly Func<string, string?> _registeredBasePath;
 
     /// <summary>Construct the layout this machine has.</summary>
     /// <remarks>
@@ -60,9 +82,12 @@ public sealed class EnginePaths
     /// them, so there was nothing to find.
     /// </remarks>
     public EnginePaths()
-        : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            CurrentRootName))
+        : this(
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                CurrentRootName),
+            CurrentDistribution,
+            Wsl.RegisteredBasePath)
     {
     }
 
@@ -96,8 +121,31 @@ public sealed class EnginePaths
     /// <summary>Verified artefacts, kept so a repeated install does not download again.</summary>
     public string Downloads => Path.Combine(Root, "downloads");
 
-    /// <summary>Where the distribution's virtual disk is imported to.</summary>
+    /// <summary>Where a fresh install imports the distribution's virtual disk to.</summary>
+    /// <remarks>
+    /// The import target, and only that. Where the disk <i>is</i> is
+    /// <see cref="DistributionDirectory"/>, which can differ once the disk has been moved (DD365).
+    /// </remarks>
     public string Distribution => Path.Combine(Root, "distro");
+
+    /// <summary>The folder the distribution's virtual disk is in, as WSL records it (DD365).</summary>
+    /// <remarks>
+    /// <para><b>WSL's answer, not a path computed here.</b> The disk can be moved to another drive
+    /// (<c>wsl --manage --move</c>), and WSL then records the new folder as the distribution's
+    /// BasePath under the Lxss key. A setting of this project's own naming the same folder would be
+    /// a second source that can disagree with WSL, and the reader that trusted it would compact,
+    /// measure or delete a file that is not the disk.</para>
+    ///
+    /// <para>Falls back to <see cref="Distribution"/> where WSL records nothing, which is a machine
+    /// with no engine yet: every reader there is asking about the folder an install would use.</para>
+    /// </remarks>
+    public string DistributionDirectory =>
+        _registeredBasePath(DistributionName) is { Length: > 0 } registered
+            ? registered
+            : Distribution;
+
+    /// <summary>The distribution's virtual disk, wherever WSL says it is.</summary>
+    public string VirtualDisk => Path.Combine(DistributionDirectory, "ext4.vhdx");
 
     /// <summary>
     /// The directory that goes on the user's PATH — the one thing an installer needs from here, and

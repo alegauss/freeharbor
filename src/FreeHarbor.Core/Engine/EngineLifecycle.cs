@@ -215,7 +215,7 @@ public sealed class EngineLifecycle : IAsyncDisposable
         // from two constructions is how the pair drifts on a machine whose root has moved.
         var paths = new EnginePaths();
         Distribution = distribution ?? paths.DistributionName;
-        _basePath = paths.Distribution;
+        _basePath = paths.DistributionDirectory;
         _unpackLock = unpackLock ?? paths.UnpackLock;
     }
 

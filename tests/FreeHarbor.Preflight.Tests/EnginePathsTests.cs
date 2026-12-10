@@ -69,6 +69,39 @@ public sealed class EnginePathsTests
         Assert.Equal(EnginePaths.CurrentDistribution, paths.DistributionName);
     }
 
+    // ---- where the disk is, which WSL decides (DD365) ---------------------------------------------
+
+    [Fact]
+    public void A_disk_wsl_records_elsewhere_is_the_one_every_reader_finds()
+    {
+        // The disk moved to another drive. The import target stays where a fresh install would put
+        // it, and the disk is wherever WSL says it is now.
+        var paths = new EnginePaths(Root, EnginePaths.CurrentDistribution,
+            name => name == EnginePaths.CurrentDistribution ? @"D:\Engines\freeharbor" : null);
+
+        Assert.Equal(Path.Combine(Root, "distro"), paths.Distribution);
+        Assert.Equal(@"D:\Engines\freeharbor", paths.DistributionDirectory);
+        Assert.Equal(@"D:\Engines\freeharbor\ext4.vhdx", paths.VirtualDisk);
+    }
+
+    [Fact]
+    public void Where_wsl_records_nothing_the_disk_is_where_an_install_would_put_it()
+    {
+        var paths = new EnginePaths(Root, EnginePaths.CurrentDistribution, _ => null);
+
+        Assert.Equal(Path.Combine(Root, "distro", "ext4.vhdx"), paths.VirtualDisk);
+    }
+
+    [Fact]
+    public void A_layout_on_an_explicit_root_never_asks_the_real_registry()
+    {
+        // A test's temporary root must not resolve to the disk on the machine running the test,
+        // which on a developer's machine is a real engine with real volumes on it.
+        var paths = new EnginePaths(Root);
+
+        Assert.Equal(Path.Combine(Root, "distro"), paths.DistributionDirectory);
+    }
+
     // ---- the uninstall is one command -------------------------------------------------------------
 
     [Fact]

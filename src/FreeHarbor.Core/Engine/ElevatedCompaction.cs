@@ -193,7 +193,7 @@ public sealed class ElevatedCompaction
     }
 
     /// <summary>Where the virtual disk sits on the Windows volume.</summary>
-    public string VirtualDiskPath => Path.Combine(_paths.Distribution, "ext4.vhdx");
+    public string VirtualDiskPath => _paths.VirtualDisk;
 
     /// <summary>Where diskpart's own words are kept afterwards.</summary>
     public string LogPath => Path.Combine(_paths.Root, "diskpart.log");
