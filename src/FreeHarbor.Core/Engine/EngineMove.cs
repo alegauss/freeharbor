@@ -202,28 +202,48 @@ public sealed class EngineMove
     /// which tries <c>--manage --move</c>.
     /// </param>
     /// <returns>What was done, and whether it worked.</returns>
-    public EngineMoveReport Move(string target, string? wslVersion)
+    /// <param name="progress">
+    /// Told each line as it happens, and how the wait and the copy are going in between, so a move
+    /// that takes minutes is not a bar with nothing under it. Null where nobody watches.
+    /// </param>
+    public EngineMoveReport Move(string target, string? wslVersion, Action<string>? progress = null)
     {
+        _progress = progress;
         var lines = new List<string>();
         var name = _paths.DistributionName;
         var from = _paths.DistributionDirectory;
         var refusal = Refusal(target, EngineRemoval.DiskBytes(_paths));
         if (refusal is not null)
         {
-            lines.Add($"not moved: {refusal}");
+            Note(lines, $"not moved: {refusal}");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
+        _progress?.Invoke($"terminating {name}");
         _wsl.Run(WslBudget.Work, "--terminate", name);
         if (!WaitForRelease(lines))
         {
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
-        lines.Add($"moving {name} from {from} to {target}");
+        Note(lines, $"moving {name} from {from} to {target}");
+        _progress?.Invoke(
+            "WSL is copying the disk now and reports nothing until it is done; a large disk takes minutes");
 
         return CanMove(wslVersion) ? ByManage(name, target, lines) : ByExport(name, target, lines);
     }
+
+    private Action<string>? _progress;
+
+    /// <summary>Keep a line for the report and say it to whoever is watching.</summary>
+    private void Note(List<string> lines, string line)
+    {
+        lines.Add(line);
+        _progress?.Invoke(line);
+    }
+
+    /// <summary>How often the wait says how long it has waited so far.</summary>
+    public static readonly TimeSpan ReleaseTell = TimeSpan.FromSeconds(10);
 
     /// <summary>Wait until WSL has let go of the disk, which it does a minute after the terminate.</summary>
     /// <param name="lines">Where the wait is said, when there was one.</param>
@@ -236,8 +256,17 @@ public sealed class EngineMove
         {
             if (waited >= ReleaseBudget)
             {
-                lines.Add($"WSL still held {disk} after {Seconds(waited)}; nothing was moved, so the disk is where it was");
+                Note(lines, $"WSL still held {disk} after {Seconds(waited)}; nothing was moved, so the disk is where it was");
                 return false;
+            }
+
+            if (waited == TimeSpan.Zero)
+            {
+                _progress?.Invoke("waiting for WSL to let go of the disk, which takes about a minute");
+            }
+            else if (waited.Ticks % ReleaseTell.Ticks == 0)
+            {
+                _progress?.Invoke($"still waiting for WSL to let go of the disk ({Seconds(waited)})");
             }
 
             _pause(ReleasePoll);
@@ -246,7 +275,7 @@ public sealed class EngineMove
 
         if (waited > TimeSpan.Zero)
         {
-            lines.Add($"waited {Seconds(waited)} for WSL to let go of the disk");
+            Note(lines, $"waited {Seconds(waited)} for WSL to let go of the disk");
         }
 
         return true;
@@ -288,12 +317,12 @@ public sealed class EngineMove
         var moved = _wsl.Run(Budget, "--manage", name, "--move", target);
         if (!moved.Succeeded)
         {
-            lines.Add($"WSL refused the move: {moved.Detail()}");
-            lines.Add("nothing was moved, so the disk is where it was");
+            Note(lines, $"WSL refused the move: {moved.Detail()}");
+            Note(lines, "nothing was moved, so the disk is where it was");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
-        lines.Add($"moved; WSL now keeps {name} in {target}");
+        Note(lines, $"moved; WSL now keeps {name} in {target}");
         return new EngineMoveReport(lines, Succeeded: true);
     }
 
@@ -306,37 +335,37 @@ public sealed class EngineMove
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            lines.Add($"could not create {target}: {exception.Message}");
+            Note(lines, $"could not create {target}: {exception.Message}");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
         var exported = _wsl.Run(Budget, "--export", name, disk, "--vhd");
         if (!exported.Succeeded)
         {
-            lines.Add($"could not copy the disk to {target}: {exported.Detail()}");
-            lines.Add("nothing was unregistered, so the engine is as it was");
+            Note(lines, $"could not copy the disk to {target}: {exported.Detail()}");
+            Note(lines, "nothing was unregistered, so the engine is as it was");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
-        lines.Add($"copied the disk to {disk}");
+        Note(lines, $"copied the disk to {disk}");
 
         var unregistered = _wsl.Run(WslBudget.Work, "--unregister", name);
         if (!unregistered.Succeeded)
         {
-            lines.Add($"could not unregister {name}: {unregistered.Detail()}");
-            lines.Add($"the engine still runs from its old disk; the copy in {target} can be deleted");
+            Note(lines, $"could not unregister {name}: {unregistered.Detail()}");
+            Note(lines, $"the engine still runs from its old disk; the copy in {target} can be deleted");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
         var imported = _wsl.Run(Budget, "--import-in-place", name, disk);
         if (!imported.Succeeded)
         {
-            lines.Add($"could not register the copy: {imported.Detail()}");
-            lines.Add($"the disk is safe in {disk}; register it with: wsl --import-in-place {name} \"{disk}\"");
+            Note(lines, $"could not register the copy: {imported.Detail()}");
+            Note(lines, $"the disk is safe in {disk}; register it with: wsl --import-in-place {name} \"{disk}\"");
             return new EngineMoveReport(lines, Succeeded: false);
         }
 
-        lines.Add($"moved; WSL now keeps {name} in {target}");
+        Note(lines, $"moved; WSL now keeps {name} in {target}");
         return new EngineMoveReport(lines, Succeeded: true);
     }
 

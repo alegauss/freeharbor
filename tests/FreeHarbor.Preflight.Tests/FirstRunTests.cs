@@ -43,12 +43,17 @@ public sealed class FirstRunTests
     }
 
     [Fact]
-    public void Another_disk_folder_is_handed_to_the_provisioner() =>
+    public void Another_disk_folder_is_handed_to_the_provisioner()
+    {
+        // A folder no machine has: the choice refuses one already holding an ext4.vhdx, and
+        // D:\FreeHarbor is exactly where a moved engine keeps its disk.
+        var chosen = Path.Combine(Path.GetTempPath(), $"fh-first-run-{Guid.NewGuid():N}");
         Assert.Equal(
-            @"D:\FreeHarbor",
+            chosen,
             FirstRun.DiskChoice(
-                @"D:\FreeHarbor", @"C:\Users\you\AppData\Local\FreeHarbor\distro", null,
+                chosen, @"C:\Users\you\AppData\Local\FreeHarbor\distro", null,
                 _ => new MoveTargetDrive(System.IO.DriveType.Fixed, 500L << 30)).Folder);
+    }
 
     [Fact]
     public void A_disk_folder_on_a_removable_drive_is_refused() =>

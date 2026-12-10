@@ -124,6 +124,27 @@ public sealed class EngineMoveTests : IDisposable
     }
 
     [Fact]
+    public void A_watched_move_says_each_step_as_it_happens()
+    {
+        var wsl = new FakeWsl();
+        var held = 25;
+        var said = new List<string>();
+        var move = new EngineMove(wsl, new EnginePaths(_root), Roomy,
+            diskFree: _ => --held < 0, pause: _ => { });
+
+        var report = move.Move(_target, "2.6.1.0", said.Add);
+
+        Assert.True(report.Succeeded);
+        Assert.All(report.Lines, line => Assert.Contains(line, said));
+        Assert.Equal("terminating freeharbor", said[0]);
+        Assert.StartsWith("waiting for WSL", said[1], StringComparison.Ordinal);
+        Assert.Contains("still waiting for WSL to let go of the disk (10 s)", said);
+        Assert.Contains("still waiting for WSL to let go of the disk (20 s)", said);
+        Assert.Contains(said, line => line.StartsWith("WSL is copying", StringComparison.Ordinal));
+        Assert.Equal(report.Lines[^1], said[^1]);
+    }
+
+    [Fact]
     public void A_disk_wsl_never_lets_go_of_is_not_moved()
     {
         var wsl = new FakeWsl();

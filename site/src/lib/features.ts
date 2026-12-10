@@ -108,7 +108,7 @@ export const features: FeatureRecord[] = [
         body: [
           "Every image, container and volume lives in one virtual disk. The Engine section of Settings shows where it is and how large it is, and Move puts it on another drive with everything in it, as does ",
           { code: "freeharbor --move-engine D:\\FreeHarbor" },
-          ". The move first waits about a minute for WSL to let go of the stopped disk. WSL then moves it and records the new place, and FreeHarbor reads that record, so compaction and removal follow the disk. A new engine can start on another drive too: the installer, and the Store copy's Setup page, ask which folder its disk goes in.",
+          ". The move first waits about a minute for WSL to let go of the stopped disk, and the page lists each step with its time as it happens. WSL then moves it and records the new place, and FreeHarbor reads that record, so compaction and removal follow the disk. A new engine can start on another drive too: the installer, and the Store copy's Setup page, ask which folder its disk goes in.",
         ],
       },
       {

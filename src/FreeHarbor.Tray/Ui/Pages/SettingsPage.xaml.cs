@@ -159,21 +159,43 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
 
         MoveDiskButton.IsEnabled = false;
         MoveProgress.Visibility = Visibility.Visible;
-        MoveSaid.Text = "Moving the disk. The engine is stopped until this finishes.";
+        MoveLog.Text = "";
+        MoveLogBox.Visibility = Visibility.Visible;
+
+        var log = new System.Text.StringBuilder();
+        void Log(string line) => Dispatcher.BeginInvoke(() =>
+        {
+            log.Append(DateTime.Now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))
+                .Append("  ").AppendLine(line);
+            MoveLog.Text = log.ToString().TrimEnd();
+        });
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        void Tick() => MoveSaid.Text =
+            $"Moving the disk, {MoveElapsed(clock.Elapsed)} so far. The engine is stopped until this finishes.";
+        var ticker = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        ticker.Tick += (_, _) => Tick();
+        Tick();
+        ticker.Start();
+
         _interlude.Expected();
         try
         {
             var report = await Task.Run(() =>
             {
+                Log("stopping the engine");
                 Cli.EngineCommand.StopForRemoval();
-                return move.Move(target, Cli.EngineCommand.InstalledWslVersion());
+                Log("the engine is stopped");
+                return move.Move(target, Cli.EngineCommand.InstalledWslVersion(), Log);
             }).ConfigureAwait(true);
 
-            MoveSaid.Text = string.Join(Environment.NewLine, report.Lines) + Environment.NewLine
-                + (report.Succeeded ? "Starting the engine from its new place." : "Starting the engine again.");
+            MoveSaid.Text = (report.Succeeded
+                    ? $"Moved in {MoveElapsed(clock.Elapsed)}. Starting the engine from its new place."
+                    : $"Not moved, after {MoveElapsed(clock.Elapsed)}. Starting the engine again.");
         }
         finally
         {
+            ticker.Stop();
             // On every ending, a thrown one included: a refused move left the disk where it was, and
             // a start where nothing is registered is one the tray's own start declines (DD120).
             _interlude.StartAgain();
@@ -181,6 +203,13 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
             DrawDisk();
         }
     }
+
+    /// <summary>How long a move has run, as minutes and seconds.</summary>
+    /// <param name="elapsed">The time so far.</param>
+    /// <returns>Such as <c>2:05</c>.</returns>
+    internal static string MoveElapsed(TimeSpan elapsed) =>
+        $"{((int)elapsed.TotalMinutes).ToString(System.Globalization.CultureInfo.InvariantCulture)}:"
+        + elapsed.Seconds.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
 
     private void DefaultChosen(object sender, RoutedEventArgs e)
     {

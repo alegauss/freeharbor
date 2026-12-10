@@ -280,6 +280,16 @@
                    Visibility="Collapsed" />
       <TextBlock x:Name="MoveSaid" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
                  Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      <!-- Each step of the move as it happens, timed, so minutes of copying read as progress and a
+           stall shows where it stalled. -->
+      <Border x:Name="MoveLogBox" Margin="0,8,0,0" Padding="12,8" CornerRadius="6" BorderThickness="1"
+              Visibility="Collapsed"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+        <TextBlock x:Name="MoveLog" FontSize="11" TextWrapping="Wrap"
+                   FontFamily="{x:Static ui:Palette.Mono}"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Border>
 
       <!-- DD317. Removing the Store package runs no code, so the engine's disk would outlive it.
            This is the step that comes before uninstalling, and the verb behind it is the one the
