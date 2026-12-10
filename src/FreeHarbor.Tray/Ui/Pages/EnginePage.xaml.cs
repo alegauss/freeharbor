@@ -118,7 +118,38 @@ internal sealed partial class EnginePage : System.Windows.Controls.UserControl
 
         Reread();
         _ = RereadTheMachine();
+        SizeChanged += (_, _) => HoldTheJournalsFloor();
     }
+
+    /// <summary>The least height the journal keeps, about eight of its lines (DD374).</summary>
+    internal const double JournalFloor = 160;
+
+    /// <summary>
+    /// Hold the scrolled panels to what the journal's floor leaves of the page (DD374).
+    /// </summary>
+    /// <remarks>
+    /// In code because a grid cannot say it: an Auto row is never measured smaller than its content,
+    /// so the panels above the journal took the height they wanted and the journal's star row got
+    /// whatever was left, which at the window's default height was nothing. On a tall window the
+    /// panels are shorter than the cap and nothing changes.
+    /// </remarks>
+    private void HoldTheJournalsFloor()
+    {
+        var digest = Digest.Parent is FrameworkElement row ? row.ActualHeight + row.Margin.Bottom : 0;
+        var page = ActualHeight - Margin.Top - Margin.Bottom - 20;
+        Panels.MaxHeight = PanelsCap(page, digest);
+    }
+
+    /// <summary>How tall the scrolled panels may be on a page this tall (DD374).</summary>
+    /// <param name="page">The page's height inside its margins.</param>
+    /// <param name="digest">The digest row's height, with its gap.</param>
+    /// <returns>What is left after the journal's floor, never less than the floor itself.</returns>
+    /// <remarks>
+    /// Never less than the floor, so a window too short for both still shows some of the panels to
+    /// scroll rather than none.
+    /// </remarks>
+    internal static double PanelsCap(double page, double digest) =>
+        Math.Max(JournalFloor, page - digest - JournalFloor);
 
     /// <summary>What the heading says while the readings are being taken.</summary>
     /// <remarks>

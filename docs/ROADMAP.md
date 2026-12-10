@@ -8,8 +8,6 @@
 
 ## Block C — The window (claude-tray's elements)
 
-- 📋 **DD374** (deps: —) **The Engine page does not scroll, so at the default window height its panels push the journal off the bottom** — The journal is what the page is for, and a reader who opens it on a misbehaving machine sees readings and no log. → §DD374
-
 ## Block D — Container operations (what a user came to do)
 
 ## Block E — Images, volumes and networks

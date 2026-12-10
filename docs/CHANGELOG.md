@@ -220,6 +220,7 @@
 - ✅ **DD347** **Edit details offers 16 Segoe MDL2 glyphs, too few to describe what a container or project is** — Tiles draw Fluent UI System Icons (MIT) bundled in the exe; Edit details searches its 2,935 concepts, labels name any of them, and saved names still draw.
 - 🗑 **DD335** **A tile's colour cannot be chosen, where edit-project.png draws colour swatches under the icon** — abandoned: The owner kept the hashed hue so a name is one colour on every machine; the departure is item 5 of section 9 in the DD294 spec.
 - ✅ **DD331** **Settings is plain radios in a 720 px column, where settings.png draws titled radio cards with tags and paths** — Settings follows its board: a centred column of radio cards with tags and paths, an overrides table and the full read order (design recorded in `docs/specs/DD294-containers-redesign.md`).
+- ✅ **DD374** **The Engine page does not scroll, so at the default window height its panels push the journal off the bottom** — The panels above the journal scroll inside a height that leaves the journal a floor, so a short window always shows log (design recorded in `src/FreeHarbor.Tray/Ui/Pages/EnginePage.xaml.cs`).
 
 ## Block D — Container operations (what a user came to do)
 

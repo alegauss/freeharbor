@@ -16,9 +16,7 @@
   <Grid Margin="10,10,10,10">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" /><!-- what it adds up to, and the two controls -->
-      <RowDefinition Height="Auto" /><!-- what state the machine under the engine is in (DD197) -->
-      <RowDefinition Height="Auto" /><!-- the devices containers can ask for (DD372) -->
-      <RowDefinition Height="Auto" /><!-- where the file is -->
+      <RowDefinition Height="Auto" /><!-- the machine, its devices and where the file is, scrolled (DD374) -->
       <RowDefinition Height="*" />   <!-- the journal itself -->
     </Grid.RowDefinitions>
 
@@ -44,7 +42,13 @@
          page because the engine will not start wants the state first. Read once when the page is
          shown rather than on the journal's timer: every one of these is a wsl.exe child or a pipe
          request, and DD137's rule is that nothing asks the engine a question on a clock. -->
-    <Border Grid.Row="1" x:Name="MachinePane" Margin="0,0,0,8" CornerRadius="6" Padding="10,8"
+    <!-- Everything between the digest and the journal scrolls, and the code holds its height to
+         what the journal's floor leaves (DD374). Without it, the machine panel alone reached the
+         bottom of a window at its default height and the page showed no log at all. -->
+    <ScrollViewer Grid.Row="1" x:Name="Panels" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+    <StackPanel>
+    <Border x:Name="MachinePane" Margin="0,0,0,8" CornerRadius="6" Padding="10,8"
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -171,7 +175,7 @@
          the list comes out of the same read of the distribution. A card carries what a compose file
          asks for and the two snippets that ask for it, so the person who wants a GPU in a container
          gets there without learning CDI; Test proves the request here rather than in a compose up. -->
-    <Border Grid.Row="2" x:Name="DevicesPane" Margin="0,0,0,8" CornerRadius="6" Padding="10,8"
+    <Border x:Name="DevicesPane" Margin="0,0,0,8" CornerRadius="6" Padding="10,8"
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -239,13 +243,15 @@
       </StackPanel>
     </Border>
 
-    <TextBox Grid.Row="3" x:Name="Where" Margin="0,0,0,8"
+    <TextBox x:Name="Where" Margin="0,0,0,8"
              IsReadOnly="True" BorderThickness="0" Background="Transparent"
              Padding="0" FontSize="12"
              FontFamily="Cascadia Mono, Consolas, Courier New"
              Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+    </StackPanel>
+    </ScrollViewer>
 
-    <Border Grid.Row="4" x:Name="LogPane" CornerRadius="6" Padding="2"
+    <Border Grid.Row="2" x:Name="LogPane" CornerRadius="6" Padding="2"
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -280,7 +286,7 @@
     <!-- Designed, like the log window's. A machine whose engine has never been troubled leaves no
          file at all — DD137 made that deliberate — and a blank box says neither that nor "this
          could not be read", which are different answers to be looking at. -->
-    <StackPanel Grid.Row="4" x:Name="Empty" VerticalAlignment="Center"
+    <StackPanel Grid.Row="2" x:Name="Empty" VerticalAlignment="Center"
                 HorizontalAlignment="Center" Visibility="Collapsed">
       <TextBlock x:Name="EmptyHeadline" FontSize="16" HorizontalAlignment="Center"
                  Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
