@@ -181,11 +181,14 @@
              somebody opens deliberately, the journal is what this page is for. -->
         <Grid>
           <TextBlock x:Name="DevicesHeading" FontSize="12" VerticalAlignment="Center"
-                     Margin="0,0,96,0" TextWrapping="Wrap"
+                     Margin="0,0,220,0" TextWrapping="Wrap"
                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-          <Button x:Name="ShowDevices" Content="Show" Click="ToggleDevices"
-                  HorizontalAlignment="Right" VerticalAlignment="Center"
-                  Padding="12,2" FontSize="12" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Button x:Name="ImportSpec" Content="Import spec…" Click="ImportDeviceSpec"
+                    Padding="12,2" Margin="0,0,8,0" FontSize="12" />
+            <Button x:Name="ShowDevices" Content="Show" Click="ToggleDevices"
+                    Padding="12,2" FontSize="12" />
+          </StackPanel>
         </Grid>
         <ItemsControl x:Name="DeviceCards" Margin="0,6,0,0" Visibility="Collapsed">
           <ItemsControl.ItemsPanel>

@@ -88,6 +88,7 @@ internal sealed partial class EnginePage : System.Windows.Controls.UserControl
         _work = seams.Work;
         _interlude = seams.Interlude;
         _deviceTest = seams.DeviceTest;
+        _deviceSpecs = seams.DeviceSpecs;
         Show(RepairPrompt.Idle, steps: null);
 
         Lines.ItemsSource = _view.Lines;

@@ -160,7 +160,7 @@ export const features: FeatureRecord[] = [
           { code: "gpus: all" },
           " for the NVIDIA card, the CDI name under ",
           { code: "devices:" },
-          " for anything else.",
+          " for anything else. Import spec… checks a vendor's spec the way an engine start does and copies it into the specs folder only if it passes.",
         ],
       },
     ],

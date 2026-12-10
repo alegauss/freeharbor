@@ -32,5 +32,6 @@ internal static class EngineDestination
         interlude ?? new NoInterlude())
     {
         DeviceTest = new Core.Engine.Devices.CliDeviceTest(new Core.Agent.BundledComposeCli()),
+        DeviceSpecs = new EnginePaths().DeviceSpecs,
     };
 }

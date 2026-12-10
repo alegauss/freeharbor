@@ -8,6 +8,9 @@ internal sealed partial class EnginePage
 {
     private readonly IDeviceTest _deviceTest;
 
+    /// <summary>The user's specs folder, or empty in a fixture's window.</summary>
+    private readonly string _deviceSpecs;
+
     /// <summary>Whether a test is running, so a second click does not start a second container.</summary>
     private bool _testing;
 
@@ -40,6 +43,60 @@ internal sealed partial class EnginePage
     }
 
     private void ToggleDevices(object sender, RoutedEventArgs e) => Fold(!DevicesFolded);
+
+    /// <summary>Pick a vendor's spec, check it as a start would, and copy it into the specs folder.</summary>
+    /// <param name="sender">Unused.</param>
+    /// <param name="e">Unused.</param>
+    /// <remarks>
+    /// A spec the check refuses is not copied and the reason is said under the cards: a file that
+    /// went in anyway would be skipped at every start, which is the same answer arriving later. A
+    /// spec replacing one of the same name asks first, since the old one is not kept.
+    /// </remarks>
+    private async void ImportDeviceSpec(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import a CDI spec",
+            Filter = "CDI specs (*.json;*.yaml;*.yml)|*.json;*.yaml;*.yml|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) is not true)
+        {
+            return;
+        }
+
+        var plan = DeviceSpecImport.Plan(
+            dialog.FileName, _deviceSpecs, [.. DeviceProviders.BuiltIn.Select(provider => provider.Kind)]);
+        DeviceTested.Visibility = Visibility.Visible;
+        DeviceOutput.Text = "";
+        if (plan.Refusal is not null)
+        {
+            DeviceVerdict.Text = $"{plan.Spec.File} was not imported: {plan.Refusal}.";
+            return;
+        }
+
+        if (plan.Replaces && System.Windows.MessageBox.Show(
+                Window.GetWindow(this),
+                $"Your specs folder already has {plan.Spec.File}. Replace it with the one you picked?",
+                "Import a CDI spec",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question,
+                System.Windows.MessageBoxResult.No) is not System.Windows.MessageBoxResult.Yes)
+        {
+            DeviceVerdict.Text = $"{plan.Spec.File} was not imported.";
+            return;
+        }
+
+        try
+        {
+            await plan.CopyAsync().ConfigureAwait(true);
+            DeviceVerdict.Text = plan.Copied;
+            DeviceOutput.Text = plan.Target;
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            DeviceVerdict.Text = $"{plan.Spec.File} could not be copied: {exception.Message}";
+        }
+    }
 
     /// <summary>Run a throwaway container asking for the device, and show what it printed.</summary>
     /// <param name="sender">The card's Test button.</param>

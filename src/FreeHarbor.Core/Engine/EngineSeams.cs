@@ -80,4 +80,10 @@ public sealed record EngineSeams(
     /// the wiring against this machine can start a container.
     /// </summary>
     public Devices.IDeviceTest DeviceTest { get; init; } = new Devices.NoDeviceTest();
+
+    /// <summary>
+    /// The user's CDI specs folder, which Import spec copies into (DD372). Empty by default, so a
+    /// fixture's window refuses to copy anything.
+    /// </summary>
+    public string DeviceSpecs { get; init; } = "";
 }
