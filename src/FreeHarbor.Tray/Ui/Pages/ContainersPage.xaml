@@ -388,6 +388,15 @@
               VerticalAlignment="Top" Margin="10,0,10,10">
     <!-- The switch before the box and not after it: the box keeps the right edge it always held,
          and a capture showed a button placed past it clipped by the page's edge. -->
+    <!-- A project bundle written by Export, unpacked and its images loaded (DD369). -->
+    <TextBlock x:Name="ImportSaid" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"
+               TextWrapping="Wrap" MaxWidth="420" Visibility="Collapsed"
+               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+    <Button x:Name="CancelImport" Content="Cancel" Click="CancelBundleClicked" Margin="0,0,10,0"
+            Style="{DynamicResource RowAction}" VerticalAlignment="Center" Visibility="Collapsed" />
+    <Button x:Name="ImportProject" Content="Import…" Click="ImportProjectClicked" Margin="0,0,10,0"
+            Style="{DynamicResource RowAction}" VerticalAlignment="Center"
+            ToolTip="Open a project bundle exported by FreeHarbor, load its images and start it" />
     <!-- DD326: one segmented control, both halves in one outline, the chosen half filled. -->
     <Border Margin="0,0,10,0" Padding="2" CornerRadius="6" BorderThickness="1" VerticalAlignment="Center"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -1156,6 +1165,16 @@
                 Style="{DynamicResource RowAction}" />
         <Button Content="Open folder" Tag="{Binding Head}" Click="OpenProjectFolder"
                 Style="{DynamicResource RowAction}" />
+        <!-- The project as one file another machine starts (DD369). -->
+        <Button Content="Export…" Tag="{Binding Head}" Click="ExportProject" Margin="6,0,0,0"
+                Style="{DynamicResource RowAction}"
+                ToolTip="Write the compose file and every image this project runs into one .zip" />
+      </StackPanel>
+      <StackPanel x:Name="ExportStatus" Orientation="Horizontal" Margin="80,8,0,0" Visibility="Collapsed">
+        <TextBlock x:Name="ExportSaid" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
+                   MaxWidth="640" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Button x:Name="CancelExport" Content="Cancel" Click="CancelBundleClicked" Margin="10,0,0,0"
+                Style="{DynamicResource RowAction}" Visibility="Collapsed" />
       </StackPanel>
 
       <!-- No banner per failed service: a red strip with a Start button in it read as an alarm to

@@ -135,31 +135,6 @@ and the copied snippet starts Ollama on the GPU unchanged.
 
 ## Block D — Container operations (what a user came to do)
 
-### §DD369 Exporting a compose project as a bundle
-
-The more useful unit than an image is the project: the Containers page already groups by
-compose project and knows its working directory and config files from the
-com.docker.compose labels. Export project writes one .zip holding the compose files as
-resolved by docker compose config, the images every service runs saved with DD368's call
-into one images.tar, and a manifest naming the project, the services, the image tags and
-digests, and what was left out.
-
-Services with build: are the point. Compose tags their images <project>-<service>; the
-bundled compose replaces build: with image: pointing at that tag, so the client never
-builds and never needs the source.
-
-What is not carried, and the export dialog lists it before writing: bind mounts to host
-paths, named volume data (an opt-in checkbox may archive volumes through a throwaway
-container later, not in this task), and .env values. The .env is included only when the
-user ticks it, with a warning that it may hold secrets.
-
-Import project, on the same page, reads the manifest, loads images.tar, unpacks the
-compose files into a folder the user picks, and offers Start, which runs the bundled
-docker compose up -d there. A tag that already exists is reported as replaced.
-
-Done when: a project with one built service and one pulled service, exported on one
-machine, starts on a machine with no source and no network.
-
 ## Block E — Images, volumes and networks
 
 ### §DD373 Image rows that compare by value

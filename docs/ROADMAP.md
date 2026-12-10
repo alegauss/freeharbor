@@ -14,8 +14,6 @@
 
 ## Block D — Container operations (what a user came to do)
 
-- 📋 **DD369** (deps: DD368 ✅) **A running compose project cannot be exported as one file that another machine opens and starts** — Shipping a custom build to a client means gathering compose files, env and every built image by hand, and one missed piece breaks the up. → §DD369
-
 ## Block E — Images, volumes and networks
 
 - 📋 **DD373** (deps: —) **Every Images refresh replaces every row, so selected images lose their selection on any engine event** — ImageRow's UsedBy list compares by reference, so the live list never sees an unchanged row, and Save works on the selection. → §DD373

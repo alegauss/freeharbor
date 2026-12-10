@@ -227,6 +227,7 @@
 - ✅ **DD108** **A project's row stops waiting when the last call was answered, not when its containers are down** — A project header reads its wait off its own containers, so it says `Stopping…` for exactly as long as something under it is stopping and ends on the event that ends theirs.
 - ✅ **DD114** **Restarting a project reaches its database last, so its dependents end up pointing at one that restarted after them** — A restart reaches what is depended on first, like a start, because the fan-out now splits on where the project lands rather than on whether the verb brings it up or takes it down.
 - ✅ **DD208** **stopping a project leaves every service that was already down saying Stopping… forever, and the header with them** — A verb now reaches only the containers it has something to do to, and a wait ends where the list reports the outcome, so a project stop no longer strands a one-shot that exited yesterday.
+- ✅ **DD369** **A running compose project cannot be exported as one file that another machine opens and starts** — Export writes a compose project and its images to one .zip naming what stays behind; Import loads it and offers Start (design recorded in `src/FreeHarbor.Core/Bundles/ProjectBundle.cs`).
 
 ## Block E — Images, volumes and networks
 

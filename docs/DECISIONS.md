@@ -11,6 +11,8 @@
 
 ## Block D — Container operations (what a user came to do)
 
+- ✅ **DD369** **A running compose project cannot be exported as one file that another machine opens and starts** — The bundle writes compose's uninterpolated config so .env values stay out, with mounts from the resolved read; uninterpolated bind sources read as volumes.
+
 ## Block E — Images, volumes and networks
 
 - ✅ **DD367** **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Unused images have their own method and button, never the dangling prune minus its filter; the daemon counts stopped containers as users (moby's containerd store).

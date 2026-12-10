@@ -229,6 +229,10 @@ public sealed record ImageSummary
     [JsonPropertyName("RepoTags")]
     public IReadOnlyList<string>? RepoTags { get; init; }
 
+    /// <summary>The <c>repository@sha256:…</c> references it is known by, which a compose file may pin (DD369).</summary>
+    [JsonPropertyName("RepoDigests")]
+    public IReadOnlyList<string>? RepoDigests { get; init; }
+
     /// <summary>How many bytes it occupies, layers included.</summary>
     [JsonPropertyName("Size")]
     public long Size { get; init; }
