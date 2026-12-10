@@ -162,28 +162,24 @@ machine, starts on a machine with no source and no network.
 
 ## Block E — Images, volumes and networks
 
-### §DD368 Saving and loading images as files
+### §DD373 Image rows that compare by value
 
-Save, not export. docker export writes a container's filesystem and drops the image's
-config (CMD, ENTRYPOINT, ENV, exposed ports, layers), so what the other side imports is
-not the image that was built. docker save (GET /images/get?names=...) writes the image
-with its tags and config, and docker load (POST /images/load) restores it intact. The
-task uses only the latter pair; the container export is out of scope.
+ImageRow is a positional record whose UsedBy is an IReadOnlyList<string>, and a record's
+generated Equals compares that list by reference. ImageRow.From builds a fresh list for
+every row on every refresh, so LiveRows' value-equality check (which exists so a refresh
+does not regenerate every row) never finds two rows equal: each image event replaces
+every item in the ObservableCollection. The visible cost since DD368 is the selection:
+Save takes the selected rows, and a container starting elsewhere deselects them all.
 
-The Images page gets Save to file on one or several selected rows, writing a .tar (gzip
-optional, and load accepts both), and Load from file in the page header. Both stream
-through the engine client with a progress bar measured in bytes, both are housekeeping
-calls with the long timeout, and a cancelled save deletes its partial file. Load reports
-the tags it restored, and a tag that already existed is named as replaced.
+The fix is ImageRow's own Equals and GetHashCode, comparing UsedBy by sequence
+(SequenceEqual, ordinal) and every other member as the record does, with a test that two
+rows built by two calls of ImageRow.From over the same daemon answers are equal, and one
+that a LiveRows refresh over them keeps the item instances. VolumeRow and ContainerRow
+are checked for the same shape in the same change: any list member there has the same
+defect.
 
-Against the non-goal A second Docker CLI: that excludes re-wrapping what docker already
-answers well for someone at a terminal, and build, push and registry credentials in
-particular. Saving to a file talks to no registry and holds no credential; it is here
-because the person who needs it is the one delivering a build to someone who has only
-the window.
-
-Done when: an image saved on one machine loads on another through the window alone, runs
-with the same command and environment, and DD368 can reuse the same calls.
+Done when: refreshing the Images page over an unchanged daemon replaces no row, and a
+selection survives an unrelated container event.
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 

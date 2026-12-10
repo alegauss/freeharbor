@@ -29,6 +29,18 @@
       <!-- `prune -a`, on purpose and behind a question that names what goes (DD367). -->
       <Button x:Name="RemoveUnusedImages" Content="Remove unused" Click="RemoveUnused"
               Style="{DynamicResource RowAction}" Margin="6,0,0,0" />
+      <!-- docker save and docker load, as files (DD368). Save takes the selected rows. -->
+      <ProgressBar x:Name="TransferProgress" Width="140" Height="4" Margin="10,0,0,0"
+                   VerticalAlignment="Center" Visibility="Collapsed" />
+      <Button x:Name="CancelTransfer" Content="Cancel" Click="CancelTransferClicked"
+              Style="{DynamicResource RowAction}" Margin="6,0,0,0" Visibility="Collapsed" />
+      <Button x:Name="SaveImages" Content="Save…" Click="SaveImagesClicked"
+              Style="{DynamicResource RowAction}" Margin="6,0,0,0" IsEnabled="False"
+              ToolTipService.ShowOnDisabled="True"
+              ToolTip="Select one or more images (Ctrl-click for several), then save them to a file" />
+      <Button x:Name="LoadImages" Content="Load…" Click="LoadImagesClicked"
+              Style="{DynamicResource RowAction}" Margin="6,0,0,0"
+              ToolTip="Load images from a file saved here or by docker save" />
     </StackPanel>
   </Grid>
 
@@ -55,7 +67,8 @@
   </Grid>
 
   <ListView Grid.Row="2" x:Name="Images" BorderThickness="0"
-            Background="Transparent"
+            Background="Transparent" SelectionMode="Extended"
+            SelectionChanged="ImagesSelectionChanged"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
     <ListView.ItemContainerStyle>
       <Style TargetType="ListViewItem">

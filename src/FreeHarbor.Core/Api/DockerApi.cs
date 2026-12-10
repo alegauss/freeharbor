@@ -320,6 +320,44 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
             cancellation,
             _housekeeping);
 
+    /// <summary>Open the archive of these images, as <c>docker save</c> writes it (DD368).</summary>
+    /// <param name="names">Tags or ids; one archive holds them all.</param>
+    /// <param name="cancellation">Cancellation; closing it ends the stream.</param>
+    /// <returns>The tar stream, unread.</returns>
+    /// <remarks>
+    /// The headers wait under the housekeeping budget, not the question's: the daemon sends them
+    /// with its first bytes, and those come after it has gathered the layers.
+    /// </remarks>
+    public Task<Stream> SaveImagesAsync(
+        IReadOnlyList<string> names, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        if (names.Count == 0)
+        {
+            throw new ArgumentException("names no image", nameof(names));
+        }
+
+        var query = string.Join("&", names.Select(name => "names=" + Uri.EscapeDataString(name)));
+        return StreamAsync(HttpMethod.Get, "images/get?" + query, body: null, cancellation, _housekeeping);
+    }
+
+    /// <summary>Send an archive to the engine, as <c>docker load</c> does (DD368).</summary>
+    /// <param name="archive">The tar, plain or compressed; read to its end.</param>
+    /// <param name="cancellation">Cancellation.</param>
+    /// <returns>The engine's answer, JSON lines, unread.</returns>
+    /// <remarks>
+    /// <c>quiet=1</c>, so the answer is the images restored and not a progress bar drawn for a
+    /// terminal; the caller measures progress by the bytes it sends. The daemon answers only once
+    /// it has read the whole archive, so the headers wait under the housekeeping budget.
+    /// </remarks>
+    public Task<Stream> LoadImagesAsync(Stream archive, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        var body = new StreamContent(archive, 1 << 16);
+        body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-tar");
+        return StreamAsync(HttpMethod.Post, "images/load?quiet=1", body, cancellation, _housekeeping);
+    }
+
     /// <summary>
     /// Every volume, without their sizes.
     /// </summary>
@@ -710,7 +748,8 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
         StreamAsync(HttpMethod.Get, path, body: null, cancellation);
 
     private async Task<Stream> StreamAsync(
-        HttpMethod method, string path, HttpContent? body, CancellationToken cancellation)
+        HttpMethod method, string path, HttpContent? body, CancellationToken cancellation,
+        TimeSpan? headers = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var request = new HttpRequestMessage(method, Path(path)) { Content = body };
@@ -718,8 +757,10 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
         // Only as far as the headers, which is exactly how much of a streaming call the client's
         // own timeout used to bound: with ResponseHeadersRead it stopped counting once they
         // arrived. Keeping that under DD235 takes saying so, because a budget applied to the whole
-        // call here would close /events twenty seconds after opening it.
-        using var giving = Budgeted(_question, cancellation);
+        // call here would close /events twenty seconds after opening it. A save or a load waits
+        // longer for its headers (DD368), which the caller says.
+        var given = headers ?? _question;
+        using var giving = Budgeted(given, cancellation);
         HttpResponseMessage response;
         try
         {
@@ -732,7 +773,7 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
              || (exception is TaskCanceledException && !cancellation.IsCancellationRequested)))
         {
             throw new DockerApiException(
-                Elapsed(exception, path, _question, cancellation)
+                Elapsed(exception, path, given, cancellation)
                 ?? $"the engine did not answer {Path(path)}: {exception.Message}");
         }
 

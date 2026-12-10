@@ -237,6 +237,7 @@
 - ✅ **DD168** **An anonymous volume's name fills the column with 64 characters, where the app's own delete dialog shows 12** — The name column draws twelve characters and an ellipsis for a generated name, the whole digest moved to the tooltip, and the delete dialog reads the row's rule instead of its own copy.
 - ✅ **DD169** **Whether a volume is anonymous is guessed from its name being 64 hex characters, not read off the daemon's label** — The daemon's label decides where the list carries one, proven by any volume in it having one, and the sixty-four hex characters stay as the fallback for a daemon that stamps none.
 - ✅ **DD367** **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Remove unused on the Images page names every image no container uses, with count and size, then prunes them at once; a stopped container's images stay.
+- ✅ **DD368** **An image cannot be saved to a file or loaded from one in the window, only with docker save and docker load in a terminal** — Images save to a .tar or .tar.gz and load back from the page, naming tags restored and replaced (design recorded in `src/FreeHarbor.Core/Api/ImageArchive.cs`).
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 

@@ -130,6 +130,18 @@ public interface IEngineClient
     /// <returns>What was deleted.</returns>
     Task<ImagesPruned> PruneUnusedImagesAsync(CancellationToken cancellation = default);
 
+    /// <summary>Open the archive of these images, as <c>docker save</c> writes it (DD368).</summary>
+    /// <param name="names">Tags or ids; one archive holds them all.</param>
+    /// <param name="cancellation">Cancellation; closing it ends the stream.</param>
+    /// <returns>The tar stream, unread.</returns>
+    Task<Stream> SaveImagesAsync(IReadOnlyList<string> names, CancellationToken cancellation = default);
+
+    /// <summary>Send an archive to the engine, as <c>docker load</c> does (DD368).</summary>
+    /// <param name="archive">The tar, plain or compressed; read to its end.</param>
+    /// <param name="cancellation">Cancellation.</param>
+    /// <returns>The engine's answer, JSON lines, unread.</returns>
+    Task<Stream> LoadImagesAsync(Stream archive, CancellationToken cancellation = default);
+
     /// <summary>Delete anonymous unused volumes and report what came back.</summary>
     /// <param name="cancellation">Cancellation.</param>
     /// <returns>What was deleted.</returns>

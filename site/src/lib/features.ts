@@ -192,6 +192,7 @@ export const features: FeatureRecord[] = [
           ["A shell inside a container, because anything the log does not say is otherwise unreachable."],
           ["Images and volumes: which layers are dangling and which are in use, and making an irreversible volume deletion legible rather than reclaiming space blindly."],
           ["Clearing old images in one click: Remove unused names every image no container uses, with its size, before deleting any. Images a stopped container still uses stay."],
+          ["Images as files: Save writes the selected images to a .tar (or a .tar.gz) with their tags and config, as docker save does, and Load reads one back on another machine, naming each tag it restored and any it replaced."],
         ],
       },
       {

@@ -224,6 +224,128 @@ internal partial class ImagesPage : System.Windows.Controls.UserControl
         await RefreshImagesAsync().ConfigureAwait(true);
     }
 
+    /// <summary>The save or load in flight, which Cancel ends.</summary>
+    private CancellationTokenSource? _transfer;
+
+    private void ImagesSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        SaveImages.IsEnabled = _transfer is null && Images.SelectedItems.Count > 0;
+
+    private void CancelTransferClicked(object sender, RoutedEventArgs e) => _transfer?.Cancel();
+
+    /// <summary>docker save, to a file the dialog names (DD368).</summary>
+    private async void SaveImagesClicked(object sender, RoutedEventArgs e)
+    {
+        var rows = Images.SelectedItems.OfType<ImageRow>().ToList();
+        if (rows.Count == 0 || _transfer is not null)
+        {
+            return;
+        }
+
+        var picker = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = rows.Count == 1 ? $"Save {rows[0].Name}" : $"Save {rows.Count} images",
+            FileName = ImageTransfer.SuggestedFile(rows),
+            Filter = ImageTransfer.FileTypes,
+            AddExtension = true,
+            DefaultExt = ".tar",
+        };
+        if (picker.ShowDialog(Window.GetWindow(this)) is not true)
+        {
+            return;
+        }
+
+        var names = ImageTransfer.Names(rows);
+        var file = picker.FileName;
+
+        // No estimate: the containerd store writes compressed layers, measured at half the listed
+        // size, so a bar against the image's size would stop halfway. Bytes written, and a bar that moves.
+        await TransferAsync("Saving", 0, async (progress, token) =>
+        {
+            await ImageArchive.SaveAsync(
+                t => _api.SaveImagesAsync(names, t), file, progress, token).ConfigureAwait(true);
+            return ImageTransfer.Saved(names, file, new System.IO.FileInfo(file).Length);
+        }, ImageTransfer.SaveCancelled).ConfigureAwait(true);
+    }
+
+    /// <summary>docker load, from a file the dialog names (DD368).</summary>
+    private async void LoadImagesClicked(object sender, RoutedEventArgs e)
+    {
+        if (_transfer is not null)
+        {
+            return;
+        }
+
+        var picker = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Load images from",
+            Filter = ImageTransfer.LoadTypes,
+        };
+        if (picker.ShowDialog(Window.GetWindow(this)) is not true)
+        {
+            return;
+        }
+
+        var file = picker.FileName;
+        await TransferAsync("Loading", new System.IO.FileInfo(file).Length, async (progress, token) =>
+        {
+            var loaded = await ImageArchive.LoadAsync(_api.LoadImagesAsync, file, progress, token)
+                .ConfigureAwait(true);
+            return ImageTransfer.Loaded(loaded);
+        }, ImageTransfer.LoadCancelled).ConfigureAwait(true);
+
+        await RefreshImagesAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Run a save or a load with the bar, the line and Cancel showing.</summary>
+    private async Task TransferAsync(
+        string verb, long expected, Func<IProgress<long>, CancellationToken, Task<string>> work,
+        string cancelled)
+    {
+        using var transfer = new CancellationTokenSource();
+        _transfer = transfer;
+        SaveImages.IsEnabled = false;
+        LoadImages.IsEnabled = false;
+        TransferProgress.Value = 0;
+        TransferProgress.Maximum = Math.Max(1, expected);
+        TransferProgress.IsIndeterminate = expected <= 0;
+        TransferProgress.Visibility = Visibility.Visible;
+        CancelTransfer.Visibility = Visibility.Visible;
+        ImageOutcome.Text = ImageTransfer.Progress(verb, 0, expected);
+
+        // Progress<T> posts to the thread that made it, which is this one.
+        var progress = new Progress<long>(done =>
+        {
+            TransferProgress.Value = Math.Min(done, TransferProgress.Maximum);
+            ImageOutcome.Text = ImageTransfer.Progress(verb, done, expected);
+        });
+
+        try
+        {
+            var said = await Task.Run(() => work(progress, transfer.Token), transfer.Token).ConfigureAwait(true);
+            ImageOutcome.Text = said;
+        }
+        catch (OperationCanceledException)
+        {
+            ImageOutcome.Text = cancelled;
+        }
+        catch (DockerApiException refused)
+        {
+            ImageOutcome.Text = refused.Detail ?? refused.Message;
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            ImageOutcome.Text = $"The file could not be used: {exception.Message}";
+        }
+        finally
+        {
+            _transfer = null;
+            TransferProgress.Visibility = Visibility.Collapsed;
+            CancelTransfer.Visibility = Visibility.Collapsed;
+            LoadImages.IsEnabled = true;
+            SaveImages.IsEnabled = Images.SelectedItems.Count > 0;
+        }
+    }
+
     private void RedressImages()
     {
         // Through the rows in hand and the same Show(), so a row going pending keeps the order and

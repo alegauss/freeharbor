@@ -132,6 +132,8 @@ public sealed class SampleMachineTests
     [InlineData("remove-volume")]
     [InlineData("prune-images")]
     [InlineData("prune-unused-images")]
+    [InlineData("save-images")]
+    [InlineData("load-images")]
     [InlineData("prune-volumes")]
     public async Task Every_write_refuses_in_the_shape_a_refusal_arrives_in(string verb)
     {
@@ -149,6 +151,8 @@ public sealed class SampleMachineTests
             "remove-volume" => machine.RemoveVolumeAsync("sample_uploads"),
             "prune-images" => machine.PruneDanglingImagesAsync(),
             "prune-unused-images" => machine.PruneUnusedImagesAsync(),
+            "save-images" => machine.SaveImagesAsync(["sample/platform:2.0"]),
+            "load-images" => machine.LoadImagesAsync(Stream.Null),
             _ => machine.PruneAnonymousVolumesAsync(),
         });
 

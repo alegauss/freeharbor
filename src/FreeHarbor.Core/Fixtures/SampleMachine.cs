@@ -683,6 +683,14 @@ public sealed class SampleMachine : IEngineClient
         Refuse<ImagesPruned>();
 
     /// <inheritdoc/>
+    public Task<Stream> SaveImagesAsync(
+        IReadOnlyList<string> names, CancellationToken cancellation = default) => Refuse<Stream>();
+
+    /// <inheritdoc/>
+    public Task<Stream> LoadImagesAsync(Stream archive, CancellationToken cancellation = default) =>
+        Refuse<Stream>();
+
+    /// <inheritdoc/>
     public Task<VolumesPruned> PruneAnonymousVolumesAsync(CancellationToken cancellation = default) =>
         Refuse<VolumesPruned>();
 

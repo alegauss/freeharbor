@@ -14,11 +14,11 @@
 
 ## Block D — Container operations (what a user came to do)
 
-- 📋 **DD369** (deps: DD368) **A running compose project cannot be exported as one file that another machine opens and starts** — Shipping a custom build to a client means gathering compose files, env and every built image by hand, and one missed piece breaks the up. → §DD369
+- 📋 **DD369** (deps: DD368 ✅) **A running compose project cannot be exported as one file that another machine opens and starts** — Shipping a custom build to a client means gathering compose files, env and every built image by hand, and one missed piece breaks the up. → §DD369
 
 ## Block E — Images, volumes and networks
 
-- 📋 **DD368** (deps: —) **An image cannot be saved to a file or loaded from one in the window, only with docker save and docker load in a terminal** — Handing a custom build to a client or to an offline machine is a file transfer, and the window that lists the image should write it. → §DD368
+- 📋 **DD373** (deps: —) **Every Images refresh replaces every row, so selected images lose their selection on any engine event** — ImageRow's UsedBy list compares by reference, so the live list never sees an unchanged row, and Save works on the selection. → §DD373
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 
