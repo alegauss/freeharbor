@@ -117,7 +117,7 @@ path WSL can reach outside the package's virtualised AppData.
 Done when: a disk moved from C: to D: starts, keeps every image, volume and container,
 and compaction acts on the moved file.
 
-### §DD370 User CDI specs and the devices list
+### §DD370 User CDI specs
 
 DD364 builds the seam: device providers that return CDI specs, written to /var/run/cdi
 at engine start. This task opens it to specs FreeHarbor did not write, which is what
@@ -131,17 +131,17 @@ its reason, never a failed start. A spec that claims a kind a built-in provider 
 emits (nvidia.com/gpu) is refused, so two sources cannot disagree about one device.
 
 Hooks in a user spec run inside the Alpine distro as root. That is the same trust as the
-user placing a binary on the engine, and the Settings row says so; nothing here
-downloads a spec.
+user placing a binary on the engine, and the surface says so; nothing here downloads a
+spec.
 
-Surface: Settings gets a Devices row listing every CDI device the engine resolves
-(docker info's CDISpecDirs and discovered devices), its source (built-in provider or
-file), and the compose spelling to request it, with an Open folder button. read health
-carries the same list for the agent surface.
+This task carries the model, not the window: a list of every device the engine resolves,
+with its source (built-in provider or file) and state (exposed, or invalid with the
+reason), served to read health for the agent surface and to DD372, which is the friendly
+view on top of it.
 
-Done when: a hand-written spec exposing a device node appears in Settings and docker run
---device vendor.com/class=name sees it, and a broken spec is reported without stopping
-the engine.
+Done when: a hand-written spec exposing a device node is listed by read health and
+docker run --device vendor.com/class=name sees it, and a broken spec is reported without
+stopping the engine.
 
 ### §DD371 A DirectX device provider for non-NVIDIA GPUs
 
@@ -159,6 +159,27 @@ CUDA images gain nothing from it, ROCm does not run on WSL through dxg, and the 
 that benefit must ship a Mesa with d3d12, which few do. It becomes a design when a
 concrete workload (an Intel Arc running an OpenVINO or DirectML image, or hardware video
 encoding) is reported and verified on a real machine.
+
+### §DD372 A Devices view for CDI
+
+DD364 and DD370 make devices work; this makes them usable without knowing CDI. The
+Engine page gets a Devices section, one card per device the engine resolves, built per
+the window-chrome skill.
+
+Each card shows the device's name (nvidia.com/gpu=all), what was detected (adapter name, driver version, memory), its source (built-in provider or a file in the specs folder), and its state: exposed, disabled, or invalid with DD370's reason. Its actions:
+- Test: runs a throwaway container requesting the device (nvidia-smi for NVIDIA, a listing of its device nodes otherwise) and shows the output, so a broken driver is found here and not in a compose up.
+- Copy for compose and Copy for docker run: the exact snippet, gpus: all where it applies, the CDI spelling otherwise.
+- Disable / Enable: a user spec is renamed aside, a built-in provider skipped; the engine restarts after a confirmation naming the containers holding the device.
+
+Add device opens a form instead of a text editor: kind and name, device nodes picked
+from the distro's /dev, read-only mounts, environment, with a live preview of the spec
+it writes. Import spec validates a file before copying it.
+
+On the Containers page, a container holding a device gets a chip naming it, read from
+its device requests.
+
+Done when: on a machine with an NVIDIA card, the card is shown, Test prints nvidia-smi,
+and the copied snippet starts Ollama on the GPU unchanged.
 
 ## Block B — The daemon client (talk to the engine)
 
