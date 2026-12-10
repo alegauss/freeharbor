@@ -4,8 +4,6 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- 🛠 **DD372** (deps: DD370 ✅) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — Disable/Enable, the Add device form, adapter details, and an NVIDIA Test after a restart. → §DD372
-
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
