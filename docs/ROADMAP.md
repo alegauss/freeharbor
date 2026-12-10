@@ -5,6 +5,7 @@
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
 - 📋 **DD364** (deps: —) **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — A local model (embeddings, inference) runs on CPU many times slower, and a compose asking for the GPU leaves its service down. → §DD364
+- 📋 **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — Images and volumes grow to tens of gigabytes, and a full C: stops the engine and Windows alike while D: sits empty. → §DD365
 
 ## Block B — The daemon client (talk to the engine)
 
@@ -12,12 +13,18 @@
 
 ## Block D — Container operations (what a user came to do)
 
+- 📋 **DD369** (deps: DD368) **A running compose project cannot be exported as one file that another machine opens and starts** — Shipping a custom build to a client means gathering compose files, env and every built image by hand, and one missed piece breaks the up. → §DD369
+
 ## Block E — Images, volumes and networks
+
+- 📋 **DD367** (deps: —) **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Old pulls and rebuilt tags are most of a full disk, and clearing them one row at a time is why people reach for a terminal instead. → §DD367
+- 📋 **DD368** (deps: —) **An image cannot be saved to a file or loaded from one in the window, only with docker save and docker load in a terminal** — Handing a custom build to a client or to an offline machine is a file transfer, and the window that lists the image should write it. → §DD368
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 
 - 📋 **DD290** (deps: winget-pkgs moderator approval) **winget install alegauss.FreeHarbor finds nothing while the first winget-pkgs pull request waits for moderators** — The terminal is where a developer looks for a Docker replacement, and the README cannot name the command until the package is live. → §DD290
 - 📋 **DD292** (deps: DD312 ✅, DD313 ✅, DD314 ✅, DD316 ✅, DD317 ✅, DD362 ⏸) **Every first download meets a SmartScreen warning, because the installer is not signed** — claude-tray reached the Store (T412), so what is left is the listing and the submission once the package installs and works without admin. → §DD292
+- 📋 **DD366** (deps: DD365) **Neither the installer nor the Store copy's Setup page asks where the engine disk goes, so it always lands on C:** — A user who already knows C: is small has to install, then move gigabytes they could have placed right the first time. → §DD366
 
 ## Block G — The agent surface (an agent operates this, and pays in tokens)
 

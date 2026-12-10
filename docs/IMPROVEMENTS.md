@@ -94,13 +94,111 @@ be the simplest path.
 
 Workaround: none. The service runs on CPU, around 15 minutes for 81 documents.
 
+### §DD365 Moving the engine disk to another drive
+
+EnginePaths.Distribution is Root\distro, a constant under %LOCALAPPDATA%, and
+DiskCompaction.VirtualDiskPath derives ext4.vhdx from it. Moving the disk therefore has
+two halves: the move itself, and making every reader ask WSL where the disk is instead
+of computing it.
+
+The move: stop the engine, then wsl --manage freeharbor --move <target>, which WSL
+offers from 2.3 and which keeps the registration. Where the installed WSL lacks it, the
+fallback is wsl --export --vhd, unregister, wsl --import-in-place at the target, keeping
+the old disk until the new registration starts the engine. Before either, refuse a
+target without room for the disk plus a margin, a removable or network drive, and a
+folder inside the current one.
+
+The location is then read from the distribution's BasePath in the Lxss registry key, the
+same key DistributionRegistered already reads, so compaction, the disk size readout and
+uninstall follow the disk wherever it went. A persisted setting would be a second source
+that can disagree with WSL.
+
+Surface: Settings gets an Engine disk row showing the path and size, with a Move button
+that opens a folder picker and shows progress; the engine is down for the duration and
+the row says so. The Store copy needs the same check DD316 made: the target must be a
+path WSL can reach outside the package's virtualised AppData.
+
+Done when: a disk moved from C: to D: starts, keeps every image, volume and container,
+and compaction acts on the moved file.
+
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
 
 ## Block D — Container operations (what a user came to do)
 
+### §DD369 Exporting a compose project as a bundle
+
+The more useful unit than an image is the project: the Containers page already groups by
+compose project and knows its working directory and config files from the
+com.docker.compose labels. Export project writes one .zip holding the compose files as
+resolved by docker compose config, the images every service runs saved with DD368's call
+into one images.tar, and a manifest naming the project, the services, the image tags and
+digests, and what was left out.
+
+Services with build: are the point. Compose tags their images <project>-<service>; the
+bundled compose replaces build: with image: pointing at that tag, so the client never
+builds and never needs the source.
+
+What is not carried, and the export dialog lists it before writing: bind mounts to host
+paths, named volume data (an opt-in checkbox may archive volumes through a throwaway
+container later, not in this task), and .env values. The .env is included only when the
+user ticks it, with a warning that it may hold secrets.
+
+Import project, on the same page, reads the manifest, loads images.tar, unpacks the
+compose files into a folder the user picks, and offers Start, which runs the bundled
+docker compose up -d there. A tag that already exists is reported as replaced.
+
+Done when: a project with one built service and one pulled service, exported on one
+machine, starts on a machine with no source and no network.
+
 ## Block E — Images, volumes and networks
+
+### §DD367 Removing every unused image in one click
+
+ImagesPage calls PruneDanglingImagesAsync, and DockerApi states dangling=true on
+purpose: the same endpoint with dangling=false is prune -a, which the remark there
+argues should never be reached by omitting a parameter. This task reaches it on purpose,
+as its own method (PruneUnusedImagesAsync) and its own button, Remove unused images,
+beside the existing one.
+
+What makes the click safe is a confirmation that shows exactly what goes before it goes:
+the images with no container at all, running or stopped, read from the image list's
+Containers count (or /system/df), with the count, the total size and the first few tags.
+Images a stopped container still references stay, which is the daemon's own rule, and
+the dialog says so, so nobody expects their stopped stack to lose its image. The remark
+in DockerApi that says "no running container" is checked against the daemon and
+corrected in the same change.
+
+After the prune the page reports what came back, as the dangling prune already does, and
+the disk figure in Settings refreshes. Images marked by a label the agent surface uses
+for its own session work are not treated differently: unused is unused.
+
+Done when: one click, one confirmation, and the page lists only images some container
+uses, with the freed size reported.
+
+### §DD368 Saving and loading images as files
+
+Save, not export. docker export writes a container's filesystem and drops the image's
+config (CMD, ENTRYPOINT, ENV, exposed ports, layers), so what the other side imports is
+not the image that was built. docker save (GET /images/get?names=...) writes the image
+with its tags and config, and docker load (POST /images/load) restores it intact. The
+task uses only the latter pair; the container export is out of scope.
+
+The Images page gets Save to file on one or several selected rows, writing a .tar (gzip
+optional, and load accepts both), and Load from file in the page header. Both stream
+through the engine client with a progress bar measured in bytes, both are housekeeping
+calls with the long timeout, and a cancelled save deletes its partial file. Load reports
+the tags it restored, and a tag that already existed is named as replaced.
+
+Against the non-goal A second Docker CLI: that excludes re-wrapping what docker already
+answers well for someone at a terminal, and build, push and registry credentials in
+particular. Saving to a file talks to no registry and holds no credential; it is here
+because the person who needs it is the one delivering a build to someone who has only
+the window.
+
+Done when: an image saved on one machine loads on another through the window alone, runs
+with the same command and environment, and DD368 can reuse the same calls.
 
 ## Block F — Installer and distribution (free, Apache 2.0)
 
@@ -239,6 +337,23 @@ The owner reserves the name FreeHarbor under the Alegauss account, as claude-tra
 
 Done when `build-msix.cmd` produces a package whose identity matches the reservation,
 which is what DD292's submission uploads.
+
+### §DD366 Choosing the engine disk's drive at install
+
+The provisioner imports the distribution into EnginePaths.Distribution, so the choice
+has to reach the import, not just the installer. The Inno Setup wizard gets one page,
+Engine disk location, defaulting to the current %LOCALAPPDATA%\FreeHarbor\distro and
+showing the free space of the drive picked. It passes the folder to the first run, which
+hands it to the import (wsl --import freeharbor <folder> ...). The Store copy's Setup
+page (DD316) gets the same field, since it does the wizard's work there.
+
+DD365 supplies the rest: the location is read back from WSL's own registration, so
+nothing else needs to remember it, and the validation refusing removable, network and
+full drives is the same code. A reinstall over a registered distribution does not show
+the page, and says where the disk already is and that Settings moves it.
+
+Done when: an install pointed at D:\FreeHarbor creates ext4.vhdx there, C: grows by only
+the app itself, and Settings shows D: as the disk's location.
 
 ## Block G — The agent surface (an agent operates this, and pays in tokens)
 
