@@ -125,6 +125,11 @@ public interface IEngineClient
     /// <returns>What was deleted.</returns>
     Task<ImagesPruned> PruneDanglingImagesAsync(CancellationToken cancellation = default);
 
+    /// <summary>Delete every image no container references, tagged or not, and report what came back (DD367).</summary>
+    /// <param name="cancellation">Cancellation.</param>
+    /// <returns>What was deleted.</returns>
+    Task<ImagesPruned> PruneUnusedImagesAsync(CancellationToken cancellation = default);
+
     /// <summary>Delete anonymous unused volumes and report what came back.</summary>
     /// <param name="cancellation">Cancellation.</param>
     /// <returns>What was deleted.</returns>

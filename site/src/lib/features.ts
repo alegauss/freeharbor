@@ -191,6 +191,7 @@ export const features: FeatureRecord[] = [
           ["Logs, because a container that exits immediately shows a state and nothing about the cause."],
           ["A shell inside a container, because anything the log does not say is otherwise unreachable."],
           ["Images and volumes: which layers are dangling and which are in use, and making an irreversible volume deletion legible rather than reclaiming space blindly."],
+          ["Clearing old images in one click: Remove unused names every image no container uses, with its size, before deleting any. Images a stopped container still uses stay."],
         ],
       },
       {

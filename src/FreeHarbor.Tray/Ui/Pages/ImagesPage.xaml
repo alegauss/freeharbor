@@ -23,11 +23,12 @@
       <TextBlock x:Name="ImageOutcome" VerticalAlignment="Center" Margin="0,0,10,0"
                  FontSize="12" TextWrapping="Wrap" MaxWidth="420"
                  Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-      <!-- Dangling only. `prune -a` deletes every image no *running* container uses,
-           which on a developer's machine is most of them, and that is not a thing to
-           put one click away. -->
+      <!-- Dangling only: untagged images nothing references. -->
       <Button x:Name="PruneImages" Content="Prune dangling" Click="PruneDangling"
               Style="{DynamicResource RowAction}" />
+      <!-- `prune -a`, on purpose and behind a question that names what goes (DD367). -->
+      <Button x:Name="RemoveUnusedImages" Content="Remove unused" Click="RemoveUnused"
+              Style="{DynamicResource RowAction}" Margin="6,0,0,0" />
     </StackPanel>
   </Grid>
 

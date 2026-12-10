@@ -162,29 +162,6 @@ machine, starts on a machine with no source and no network.
 
 ## Block E — Images, volumes and networks
 
-### §DD367 Removing every unused image in one click
-
-ImagesPage calls PruneDanglingImagesAsync, and DockerApi states dangling=true on
-purpose: the same endpoint with dangling=false is prune -a, which the remark there
-argues should never be reached by omitting a parameter. This task reaches it on purpose,
-as its own method (PruneUnusedImagesAsync) and its own button, Remove unused images,
-beside the existing one.
-
-What makes the click safe is a confirmation that shows exactly what goes before it goes:
-the images with no container at all, running or stopped, read from the image list's
-Containers count (or /system/df), with the count, the total size and the first few tags.
-Images a stopped container still references stay, which is the daemon's own rule, and
-the dialog says so, so nobody expects their stopped stack to lose its image. The remark
-in DockerApi that says "no running container" is checked against the daemon and
-corrected in the same change.
-
-After the prune the page reports what came back, as the dangling prune already does, and
-the disk figure in Settings refreshes. Images marked by a label the agent surface uses
-for its own session work are not treated differently: unused is unused.
-
-Done when: one click, one confirmation, and the page lists only images some container
-uses, with the freed size reported.
-
 ### §DD368 Saving and loading images as files
 
 Save, not export. docker export writes a container's filesystem and drops the image's

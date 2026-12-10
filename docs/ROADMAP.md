@@ -18,7 +18,6 @@
 
 ## Block E — Images, volumes and networks
 
-- 📋 **DD367** (deps: —) **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Old pulls and rebuilt tags are most of a full disk, and clearing them one row at a time is why people reach for a terminal instead. → §DD367
 - 📋 **DD368** (deps: —) **An image cannot be saved to a file or loaded from one in the window, only with docker save and docker load in a terminal** — Handing a custom build to a client or to an offline machine is a file transfer, and the window that lists the image should write it. → §DD368
 
 ## Block F — Installer and distribution (free, Apache 2.0)

@@ -79,6 +79,7 @@ internal partial class ImagesPage : System.Windows.Controls.UserControl
         _live.Show(shown);
         ImageTotalsLine.Text = _rows.Count == 0 ? "" : _totals.Summary;
         PruneImages.IsEnabled = _totals.CanPrune;
+        RemoveUnusedImages.IsEnabled = _totals.CanRemoveUnused;
 
         RepositoryHeading.Content = ImageRow.Columns.Repository + _shape.GlyphFor(ImageRow.Columns.Repository);
         TagHeading.Content = ImageRow.Columns.Tag + _shape.GlyphFor(ImageRow.Columns.Tag);
@@ -170,13 +171,31 @@ internal partial class ImagesPage : System.Windows.Controls.UserControl
 
     private async void PruneDangling(object sender, RoutedEventArgs e)
     {
-        if (!_totals.CanPrune)
+        if (_totals.CanPrune)
         {
-            return;
+            await PruneAsync(
+                _totals.PruneQuestion, "Prune dangling images", "Pruning…",
+                _api.PruneDanglingImagesAsync, ImageTotals.PruneOutcome).ConfigureAwait(true);
         }
+    }
 
+    /// <summary>Every image no container uses, after a question that names them (DD367).</summary>
+    private async void RemoveUnused(object sender, RoutedEventArgs e)
+    {
+        if (_totals.CanRemoveUnused)
+        {
+            await PruneAsync(
+                _totals.UnusedQuestion, "Remove unused images", "Removing unused images…",
+                _api.PruneUnusedImagesAsync, ImageTotals.UnusedOutcome).ConfigureAwait(true);
+        }
+    }
+
+    private async Task PruneAsync(
+        string question, string title, string working,
+        Func<CancellationToken, Task<ImagesPruned>> prune, Func<ImagesPruned, string> outcome)
+    {
         var answer = System.Windows.MessageBox.Show(
-            Window.GetWindow(this), _totals.PruneQuestion, "Prune dangling images",
+            Window.GetWindow(this), question, title,
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Warning,
             System.Windows.MessageBoxResult.No);
@@ -187,14 +206,15 @@ internal partial class ImagesPage : System.Windows.Controls.UserControl
         }
 
         PruneImages.IsEnabled = false;
-        ImageOutcome.Text = "Pruning…";
+        RemoveUnusedImages.IsEnabled = false;
+        ImageOutcome.Text = working;
         try
         {
-            var pruned = await _api.PruneDanglingImagesAsync().ConfigureAwait(true);
+            var pruned = await prune(CancellationToken.None).ConfigureAwait(true);
 
             // Reported after, in the daemon's own numbers rather than the estimate shown before:
             // another client may have taken some of it in between.
-            ImageOutcome.Text = ImageTotals.PruneOutcome(pruned);
+            ImageOutcome.Text = outcome(pruned);
         }
         catch (DockerApiException refused)
         {

@@ -679,6 +679,10 @@ public sealed class SampleMachine : IEngineClient
         Refuse<ImagesPruned>();
 
     /// <inheritdoc/>
+    public Task<ImagesPruned> PruneUnusedImagesAsync(CancellationToken cancellation = default) =>
+        Refuse<ImagesPruned>();
+
+    /// <inheritdoc/>
     public Task<VolumesPruned> PruneAnonymousVolumesAsync(CancellationToken cancellation = default) =>
         Refuse<VolumesPruned>();
 

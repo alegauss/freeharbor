@@ -286,9 +286,9 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
     /// </summary>
     /// <remarks>
     /// The <c>dangling=true</c> filter is stated rather than left to the default. The same endpoint
-    /// with <c>dangling=false</c> is <c>prune -a</c>, which deletes every image no *running*
-    /// container uses — on a developer's machine that is most of them, and it is not a thing to
-    /// arrive at by omitting a parameter.
+    /// with <c>dangling=false</c> is <c>prune -a</c>, which deletes every image no container
+    /// references, stopped ones counted as references. That has its own method,
+    /// <see cref="PruneUnusedImagesAsync"/>, and is not a thing to arrive at by omitting a parameter.
     ///
     /// <para>Housekeeping and not a question (DD235). What the daemon does here is unlink layers by
     /// the gigabyte, and the machine where that takes longest is the machine somebody pressed the
@@ -299,6 +299,23 @@ public sealed class DockerApi : IDisposable, Agent.IEngineRemovals, IEngineClien
     public Task<ImagesPruned> PruneDanglingImagesAsync(CancellationToken cancellation = default) =>
         PostJsonAsync<ImagesPruned>(
             "images/prune?filters=" + Uri.EscapeDataString("""{"dangling":["true"]}"""),
+            new { },
+            cancellation,
+            _housekeeping);
+
+    /// <summary>
+    /// Delete every image no container references, tagged ones included, and report what came back (DD367).
+    /// </summary>
+    /// <remarks>
+    /// <c>docker image prune -a</c>, reached on purpose. The daemon keeps any image a container was
+    /// created from, running or stopped, so a stopped stack keeps its images; everything else goes.
+    /// Housekeeping, like the dangling prune: the unlinking is measured in gigabytes.
+    /// </remarks>
+    /// <param name="cancellation">Cancellation.</param>
+    /// <returns>What was deleted and how much space came back.</returns>
+    public Task<ImagesPruned> PruneUnusedImagesAsync(CancellationToken cancellation = default) =>
+        PostJsonAsync<ImagesPruned>(
+            "images/prune?filters=" + Uri.EscapeDataString("""{"dangling":["false"]}"""),
             new { },
             cancellation,
             _housekeeping);

@@ -461,6 +461,7 @@ public sealed class DockerApiTests
 
     [Theory]
     [InlineData("images/prune?filters=%7B%22dangling%22%3A%5B%22true%22%5D%7D")]
+    [InlineData("images/prune?filters=%7B%22dangling%22%3A%5B%22false%22%5D%7D")]
     [InlineData("volumes/prune")]
     public async Task The_window_s_prune_buttons_get_the_same_budget_the_compaction_does(string endpoint)
     {
@@ -474,9 +475,14 @@ public sealed class DockerApiTests
             timeout: TimeSpan.FromMilliseconds(250),
             housekeeping: TimeSpan.FromSeconds(10));
 
-        var reclaimed = endpoint.StartsWith("images", StringComparison.Ordinal)
-            ? (await api.PruneDanglingImagesAsync()).SpaceReclaimed
-            : (await api.PruneAnonymousVolumesAsync()).SpaceReclaimed;
+        var reclaimed = endpoint switch
+        {
+            _ when endpoint.Contains("%22true%22", StringComparison.Ordinal) =>
+                (await api.PruneDanglingImagesAsync()).SpaceReclaimed,
+            _ when endpoint.Contains("%22false%22", StringComparison.Ordinal) =>
+                (await api.PruneUnusedImagesAsync()).SpaceReclaimed,
+            _ => (await api.PruneAnonymousVolumesAsync()).SpaceReclaimed,
+        };
 
         Assert.Equal(17, reclaimed);
     }

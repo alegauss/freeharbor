@@ -232,9 +232,61 @@ public sealed record ImageTotals(long Total, long Reclaimable, int DanglingCount
         // moved — and prune leaves those alone, so counting them as reclaimable would promise
         // space that is not coming back.
         var loose = rows.Where(row => row is { IsDangling: true, IsInUse: false }).ToList();
+
+        // Unused is what `prune -a` takes: no container at all, running or stopped, tagged or not
+        // (DD367). Biggest first, so the names the question shows are the ones worth seeing.
+        var unused = rows.Where(row => !row.IsInUse).OrderByDescending(row => row.Size).ToList();
         return new ImageTotals(
-            rows.Sum(row => row.Size), loose.Sum(row => row.Size), loose.Count);
+            rows.Sum(row => row.Size), loose.Sum(row => row.Size), loose.Count)
+        {
+            Unused = unused.Sum(row => row.Size),
+            UnusedCount = unused.Count,
+            UnusedNames = [.. unused.Select(row => row.Name)],
+        };
     }
+
+    /// <summary>What removing every unused image would return (DD367).</summary>
+    public long Unused { get; init; }
+
+    /// <summary>How many images no container references.</summary>
+    public int UnusedCount { get; init; }
+
+    /// <summary>Those images by name, biggest first.</summary>
+    public IReadOnlyList<string> UnusedNames { get; init; } = [];
+
+    /// <summary>Whether the remove-unused button does anything.</summary>
+    public bool CanRemoveUnused => UnusedCount > 0;
+
+    /// <summary>How many names the question lists before it counts the rest.</summary>
+    internal const int NamesShown = 6;
+
+    /// <summary>
+    /// What remove-unused asks before it runs: the count, the size and the names (DD367).
+    /// </summary>
+    /// <remarks>
+    /// The images a stopped container still uses are named as staying, because that is the
+    /// daemon's own rule and the one somebody with a stopped stack needs to hear before the click.
+    /// </remarks>
+    public string UnusedQuestion
+    {
+        get
+        {
+            var names = string.Join("\n", UnusedNames.Take(NamesShown).Select(name => "  " + name));
+            var more = UnusedCount > NamesShown ? $"\n  and {UnusedCount - NamesShown} more" : "";
+            return $"Remove {Images(UnusedCount)} that no container uses and reclaim about "
+                + $"{Bytes.Human(Unused)}?\n\n{names}{more}\n\n"
+                + "Tagged images go too. Images a container uses stay, stopped containers included, "
+                + "so a stopped stack keeps what it needs. Anything removed can be pulled or built again.";
+        }
+    }
+
+    /// <summary>What the window says once the daemon has answered a remove-unused.</summary>
+    /// <param name="pruned">What came back.</param>
+    /// <returns>One sentence.</returns>
+    public static string UnusedOutcome(ImagesPruned pruned) =>
+        Outcome(pruned, "No image was unused by the time the engine looked.");
+
+    private static string Images(int count) => count == 1 ? "1 image" : $"{count} images";
 
     /// <summary>The line above the list.</summary>
     public string Summary =>
@@ -252,9 +304,8 @@ public sealed record ImageTotals(long Total, long Reclaimable, int DanglingCount
     /// </summary>
     /// <remarks>
     /// The total is stated before the click rather than after, because "are you sure" about an
-    /// unknown quantity is a question nobody can answer. Only dangling images go: <c>prune -a</c>
-    /// deletes every image no *running* container uses, which on a developer's machine is most of
-    /// them, and that half of the sentence is not on the command's own warning.
+    /// unknown quantity is a question nobody can answer. Only dangling images go; every unused
+    /// image is <see cref="UnusedQuestion"/>'s, asked by its own button.
     /// </remarks>
     public string PruneQuestion =>
         $"Delete {(DanglingCount == 1 ? "1 dangling image" : $"{DanglingCount} dangling images")} "
@@ -264,14 +315,16 @@ public sealed record ImageTotals(long Total, long Reclaimable, int DanglingCount
     /// <summary>What the window says once the daemon has answered.</summary>
     /// <param name="pruned">What came back.</param>
     /// <returns>One sentence.</returns>
-    public static string PruneOutcome(ImagesPruned pruned)
+    public static string PruneOutcome(ImagesPruned pruned) =>
+        Outcome(pruned, "Nothing was dangling by the time the engine looked.");
+
+    private static string Outcome(ImagesPruned pruned, string nothing)
     {
         ArgumentNullException.ThrowIfNull(pruned);
 
         var count = pruned.ImagesDeleted?.Count(entry => entry.Deleted is not null) ?? 0;
         return count == 0 && pruned.SpaceReclaimed == 0
-            ? "Nothing was dangling by the time the engine looked."
-            : $"Removed {(count == 1 ? "1 image" : $"{count} images")}, "
-              + $"reclaimed {Bytes.Human(pruned.SpaceReclaimed)}.";
+            ? nothing
+            : $"Removed {Images(count)}, reclaimed {Bytes.Human(pruned.SpaceReclaimed)}.";
     }
 }

@@ -13,6 +13,8 @@
 
 ## Block E — Images, volumes and networks
 
+- ✅ **DD367** **The Images page prunes only dangling images, so every tagged image no container uses needs its own delete** — Unused images have their own method and button, never the dangling prune minus its filter; the daemon counts stopped containers as users (moby's containerd store).
+
 ## Block F — Installer and distribution (free, Apache 2.0)
 
 - ✅ **DD283** **Nobody knows whether winget's validation VM can install it, since the preflight exits 7 without WSL2** — A winget PR asks for manual validation instead of the installer skipping its preflight, because a silent install on a machine without WSL2 must still refuse.

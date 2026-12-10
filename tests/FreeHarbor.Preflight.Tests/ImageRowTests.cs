@@ -250,6 +250,58 @@ public sealed class ImageRowTests
         Assert.Contains("Nothing was dangling", outcome, StringComparison.Ordinal);
     }
 
+    // ---- removing every unused image (DD367) ---------------------------------------------------
+
+    [Fact]
+    public void Unused_counts_tagged_and_dangling_images_no_container_uses_and_keeps_a_stopped_one_s()
+    {
+        // Using() is a container of any state: the daemon's rule counts a stopped one as a user.
+        var rows = ImageRow.From(
+            [Image("sha256:a", 900, "old:1"), Image("sha256:b", 100), Image("sha256:c", 5_000, "db:16")],
+            [Using("sha256:c", "db")]);
+
+        var totals = ImageTotals.For(rows);
+
+        Assert.True(totals.CanRemoveUnused);
+        Assert.Equal(2, totals.UnusedCount);
+        Assert.Equal(1_000, totals.Unused);
+        Assert.Equal("old:1", totals.UnusedNames[0]);
+        Assert.DoesNotContain("db:16", totals.UnusedNames);
+    }
+
+    [Fact]
+    public void The_unused_question_names_the_images_their_size_and_what_stays()
+    {
+        var images = Enumerable.Range(1, ImageTotals.NamesShown + 2)
+            .Select(i => Image($"sha256:{i}", 100_000_000L * i, $"app{i}:latest"))
+            .ToArray();
+
+        var question = ImageTotals.For(ImageRow.From(images, [])).UnusedQuestion;
+
+        Assert.Contains($"Remove {ImageTotals.NamesShown + 2} images", question, StringComparison.Ordinal);
+        Assert.Contains("app8:latest", question, StringComparison.Ordinal);
+        Assert.DoesNotContain("app1:latest", question, StringComparison.Ordinal);
+        Assert.Contains("and 2 more", question, StringComparison.Ordinal);
+        Assert.Contains("3.6 GB", question, StringComparison.Ordinal);
+        Assert.Contains("stopped containers included", question, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_every_image_in_use_remove_unused_is_off()
+    {
+        var totals = ImageTotals.For(ImageRow.From(
+            [Image("sha256:a", 100, "nginx:alpine")], [Using("sha256:a", "web")]));
+
+        Assert.False(totals.CanRemoveUnused);
+    }
+
+    [Fact]
+    public void A_remove_unused_that_found_nothing_says_so() =>
+        Assert.Contains(
+            "No image was unused",
+            ImageTotals.UnusedOutcome(new ImagesPruned { SpaceReclaimed = 0 }),
+            StringComparison.Ordinal);
+
     // ---- when the list has to be re-read --------------------------------------------------------
 
     [Theory]
