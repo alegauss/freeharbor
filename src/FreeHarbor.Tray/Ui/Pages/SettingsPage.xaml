@@ -180,6 +180,32 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      <!-- DD365. Where the engine's disk is, read from WSL and never from a setting, and the move
+           that is the remedy for a full C: drive. Behind it is the same move the move-engine verb runs. -->
+      <TextBlock Text="Engine disk" Style="{StaticResource SectionHead}" Margin="0,24,0,0" />
+      <TextBlock Style="{StaticResource SectionLead}"
+                 Text="Every image, container and volume lives in this one file. Move it to another drive when this one fills up; the engine is stopped while it moves and starts again from the new place." />
+      <Border CornerRadius="6" BorderThickness="1" Padding="16,12"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="DiskSize" Style="{StaticResource CardName}" />
+            <TextBlock x:Name="DiskPath" Style="{StaticResource CardPath}" />
+          </StackPanel>
+          <Button x:Name="MoveDiskButton" Grid.Column="1" Content="Move…" Click="MoveTheDisk"
+                  Padding="12,2" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
+        </Grid>
+      </Border>
+      <ProgressBar x:Name="MoveProgress" IsIndeterminate="True" Height="4" Margin="0,8,0,0"
+                   Visibility="Collapsed" />
+      <TextBlock x:Name="MoveSaid" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
+                 Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
       <!-- DD317. Removing the Store package runs no code, so the engine's disk would outlive it.
            This is the step that comes before uninstalling, and the verb behind it is the one the
            Inno uninstaller runs. -->

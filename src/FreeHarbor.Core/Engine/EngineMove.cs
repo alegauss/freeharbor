@@ -53,18 +53,26 @@ public sealed class EngineMove
     private readonly IWsl _wsl;
     private readonly EnginePaths _paths;
     private readonly Func<string, MoveTargetDrive> _drive;
+    private readonly string? _virtualised;
 
     /// <summary>Construct a move.</summary>
     /// <param name="wsl">The launcher.</param>
     /// <param name="paths">The install whose disk this moves.</param>
     /// <param name="drive">What a folder's drive is; the real drives where omitted.</param>
-    public EngineMove(IWsl wsl, EnginePaths paths, Func<string, MoveTargetDrive>? drive = null)
+    /// <param name="virtualised">
+    /// A folder this process sees through package virtualisation and WSL does not, so a target
+    /// inside it is refused: <c>%LOCALAPPDATA%</c> for the Store copy, the same boundary DD316
+    /// found for its first launch, and <see langword="null"/> for the installer's.
+    /// </param>
+    public EngineMove(
+        IWsl wsl, EnginePaths paths, Func<string, MoveTargetDrive>? drive = null, string? virtualised = null)
     {
         ArgumentNullException.ThrowIfNull(wsl);
         ArgumentNullException.ThrowIfNull(paths);
         _wsl = wsl;
         _paths = paths;
         _drive = drive ?? DriveOf;
+        _virtualised = virtualised is { Length: > 0 } ? Normal(virtualised) : null;
     }
 
     /// <summary>Why a folder cannot take the disk, or <see langword="null"/> where it can.</summary>
@@ -93,6 +101,13 @@ public sealed class EngineMove
         if (to.StartsWith(from + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             return $"{target} is inside the folder the disk is in now";
+        }
+
+        if (_virtualised is { } hidden
+            && (string.Equals(to, hidden, StringComparison.OrdinalIgnoreCase)
+                || to.StartsWith(hidden + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+        {
+            return $"{target} is under {hidden}, which the Store copy sees through its package and WSL does not";
         }
 
         if (File.Exists(Path.Combine(target, "ext4.vhdx")))

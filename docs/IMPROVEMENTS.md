@@ -65,33 +65,6 @@ The relay's per-connection socat channel is a separate question, raised by the
 WSAENOBUFS (0x80072747) that preceded the hang on 15 November; that is not this task,
 but a count of what is left alive here is the evidence that question needs.
 
-### §DD365 Moving the engine disk to another drive
-
-EnginePaths.Distribution is Root\distro, a constant under %LOCALAPPDATA%, and
-DiskCompaction.VirtualDiskPath derives ext4.vhdx from it. Moving the disk therefore has
-two halves: the move itself, and making every reader ask WSL where the disk is instead
-of computing it.
-
-The move: stop the engine, then wsl --manage freeharbor --move <target>, which WSL
-offers from 2.3 and which keeps the registration. Where the installed WSL lacks it, the
-fallback is wsl --export --vhd, unregister, wsl --import-in-place at the target, keeping
-the old disk until the new registration starts the engine. Before either, refuse a
-target without room for the disk plus a margin, a removable or network drive, and a
-folder inside the current one.
-
-The location is then read from the distribution's BasePath in the Lxss registry key, the
-same key DistributionRegistered already reads, so compaction, the disk size readout and
-uninstall follow the disk wherever it went. A persisted setting would be a second source
-that can disagree with WSL.
-
-Surface: Settings gets an Engine disk row showing the path and size, with a Move button
-that opens a folder picker and shows progress; the engine is down for the duration and
-the row says so. The Store copy needs the same check DD316 made: the target must be a
-path WSL can reach outside the package's virtualised AppData.
-
-Done when: a disk moved from C: to D: starts, keeps every image, volume and container,
-and compaction acts on the moved file.
-
 ### §DD370 User CDI specs
 
 DD364 builds the seam: device providers that return CDI specs, written to /var/run/cdi

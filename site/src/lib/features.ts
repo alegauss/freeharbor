@@ -104,6 +104,14 @@ export const features: FeatureRecord[] = [
         ],
       },
       {
+        heading: "Move the disk when C: fills up",
+        body: [
+          "Every image, container and volume lives in one virtual disk. Settings shows where it is and how large it is, and Move puts it on another drive with everything in it, as does ",
+          { code: "freeharbor --move-engine D:\\FreeHarbor" },
+          ". WSL moves it and records the new place, and FreeHarbor reads that record, so compaction and removal follow the disk.",
+        ],
+      },
+      {
         heading: "An NVIDIA GPU, without the toolkit",
         body: [
           "WSL2 already passes an NVIDIA card through to the distribution. Each engine start checks for it and writes a CDI spec that hands it to containers, so ",

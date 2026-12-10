@@ -12,15 +12,21 @@ namespace FreeHarbor.Tray.Ui.Pages;
 internal partial class SettingsPage : System.Windows.Controls.UserControl
 {
     private readonly WindowRecall _recall;
+    private readonly Core.Engine.IEngineInterlude _interlude;
     private bool _drawing;
 
     /// <summary>Construct the page over the window's memory.</summary>
     /// <param name="recall">Where the preference is kept.</param>
-    internal SettingsPage(WindowRecall recall)
+    /// <param name="interlude">
+    /// How a disk move tells the tray it is taking the engine down, and puts it back (DD365).
+    /// </param>
+    internal SettingsPage(WindowRecall recall, Core.Engine.IEngineInterlude interlude)
     {
         ArgumentNullException.ThrowIfNull(recall);
+        ArgumentNullException.ThrowIfNull(interlude);
         InitializeComponent();
         _recall = recall;
+        _interlude = interlude;
         ReadOrder.ItemsSource = SavePreference.ReadOrder
             .Select((source, index) => $"{(index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}. {source}")
             .ToList();
@@ -49,6 +55,93 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
         Overrides.ItemsSource = overrides;
         NoOverrides.Visibility = overrides.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         OverridesTable.Visibility = overrides.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+        DrawDisk();
+    }
+
+    /// <summary>Where WSL says the disk is, and how large its folder is (DD365).</summary>
+    private void DrawDisk()
+    {
+        var paths = new Core.Engine.EnginePaths();
+        var registered = paths.DistributionRegistered;
+        DiskPath.Text = paths.VirtualDisk;
+        DiskSize.Text = !registered
+            ? "No engine is installed yet"
+            : Core.Engine.EngineRemoval.DiskBytes(paths) is { } bytes
+                ? Core.Engine.MachineReport.Size(bytes)
+                : "Size unread";
+        MoveDiskButton.IsEnabled = registered;
+    }
+
+    /// <summary>Move the disk to a folder the user picks, once they have confirmed it (DD365).</summary>
+    /// <param name="sender">Unused.</param>
+    /// <param name="e">Unused.</param>
+    /// <remarks>
+    /// The target is checked before anything is asked or stopped, so a drive that cannot take the
+    /// disk costs a sentence and not the running containers. The tray is told the stop is wanted, as
+    /// the Engine page's check tells it (DD210), and starts the engine again once the disk has moved:
+    /// the window interrupted somebody, so the window puts things back (DD213).
+    /// </remarks>
+    private async void MoveTheDisk(object sender, RoutedEventArgs e)
+    {
+        var paths = new Core.Engine.EnginePaths();
+        var picker = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Move the engine disk to",
+        };
+        if (picker.ShowDialog(Window.GetWindow(this)) is not true)
+        {
+            return;
+        }
+
+        var target = picker.FolderName;
+        var move = Cli.EngineCommand.NewMove(paths);
+        var bytes = Core.Engine.EngineRemoval.DiskBytes(paths);
+        MoveSaid.Visibility = Visibility.Visible;
+        if (move.Refusal(target, bytes) is { } refusal)
+        {
+            MoveSaid.Text = $"Not moved: {refusal}.";
+            return;
+        }
+
+        var size = bytes is { } known ? $" ({Core.Engine.MachineReport.Size(known)})" : "";
+        var answer = System.Windows.MessageBox.Show(
+            Window.GetWindow(this),
+            $"The engine stops, its disk{size} moves to {target}, and it starts again from there. "
+            + "Every image, container and volume moves with it. A large disk takes minutes.\n\nMove the disk?",
+            "Move the engine disk",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
+        if (answer is not System.Windows.MessageBoxResult.Yes)
+        {
+            MoveSaid.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        MoveDiskButton.IsEnabled = false;
+        MoveProgress.Visibility = Visibility.Visible;
+        MoveSaid.Text = "Moving the disk. The engine is stopped until this finishes.";
+        _interlude.Expected();
+        try
+        {
+            var report = await Task.Run(() =>
+            {
+                Cli.EngineCommand.StopForRemoval();
+                return move.Move(target, Cli.EngineCommand.InstalledWslVersion());
+            }).ConfigureAwait(true);
+
+            MoveSaid.Text = string.Join(Environment.NewLine, report.Lines) + Environment.NewLine
+                + (report.Succeeded ? "Starting the engine from its new place." : "Starting the engine again.");
+        }
+        finally
+        {
+            // On every ending, a thrown one included: a refused move left the disk where it was, and
+            // a start where nothing is registered is one the tray's own start declines (DD120).
+            _interlude.StartAgain();
+            MoveProgress.Visibility = Visibility.Collapsed;
+            DrawDisk();
+        }
     }
 
     private void DefaultChosen(object sender, RoutedEventArgs e)

@@ -313,8 +313,10 @@ public sealed class PreflightInspectionTests
     }
 
     [Fact]
-    public void A_distribution_registered_elsewhere_warns_and_names_what_unregistering_costs()
+    public void A_distribution_registered_elsewhere_is_one_this_install_follows()
     {
+        // DD365: the disk can be moved to another drive, so a folder other than the import one is
+        // where a moved engine lives, not a leftover to warn about.
         var report = Run(FakeMachine.Healthy with
         {
             EngineDistribution = new EngineRegistration
@@ -325,10 +327,9 @@ public sealed class PreflightInspectionTests
         });
         var row = Row(report, PreflightInspection.Rows.LeftoverEngine);
 
-        Assert.Equal(Verdict.Warn, row.Verdict);
-        Assert.False(row.Blocking);
+        Assert.Equal(Verdict.Pass, row.Verdict);
         Assert.Contains(@"D:\Old\FreeHarbor\distro (5.0 GB)", row.Detail, StringComparison.Ordinal);
-        Assert.Contains("every image", row.Remedy, StringComparison.Ordinal);
+        Assert.Contains("this install uses it", row.Detail, StringComparison.Ordinal);
         Assert.True(report.CanHostEngine);
     }
 

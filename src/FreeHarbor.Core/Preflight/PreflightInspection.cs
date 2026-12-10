@@ -58,7 +58,7 @@ public static class PreflightInspection
     /// still this install's is picked up again, which is what a reinstall wants. One whose folder is
     /// gone blocks: the provision leaves a registered distribution alone, so the engine would never
     /// start, and unregistering it loses nothing that was not lost already. One registered somewhere
-    /// else works, and only warns, because that disk may hold somebody's images.
+    /// else is used where it is: since DD365 that is where a moved disk lives.
     /// </remarks>
     private static PreflightCheck CheckLeftoverEngine(IMachineFacts facts)
     {
@@ -94,16 +94,12 @@ public static class PreflightInspection
                 $"{Name} is already registered at {where}{size}, and this install uses it");
         }
 
-        return new PreflightCheck
-        {
-            Id = Rows.LeftoverEngine,
-            Title = Title,
-            Verdict = Verdict.Warn,
-            Detail = $"{Name} is registered at {where}{size}, not at {found.Expected}",
-            Remedy = $"This install will use that one. If nothing else does and you want a fresh "
-                + $"engine, run `wsl --unregister {Name}`, which deletes that disk with every image, "
-                + "container and volume on it.",
-        };
+        // Green since DD365. A disk moved to another drive is registered somewhere other than the
+        // import folder by design, and this install follows WSL's record of where it is, so a
+        // different folder is no longer a sign of an engine somebody forgot.
+        return Green(Rows.LeftoverEngine, Title,
+            $"{Name} is registered at {where}{size}, moved there or made by an earlier copy, "
+            + "and this install uses it");
     }
 
     private static PreflightCheck CheckWindowsBuild(IMachineFacts facts)

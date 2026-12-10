@@ -774,7 +774,7 @@ internal static class EngineCommand
             return Complain($"there is no {paths.DistributionName} distribution to move");
         }
 
-        var move = new EngineMove(new Wsl(), paths);
+        var move = NewMove(paths);
         if (move.Refusal(target, EngineRemoval.DiskBytes(paths)) is { } refusal)
         {
             Console.WriteLine($"  not moved: {refusal}");
@@ -782,7 +782,7 @@ internal static class EngineCommand
         }
 
         Report(StopForRemoval());
-        var report = move.Move(target, new FreeHarbor.Core.Preflight.Windows.WindowsMachineFacts().Wsl?.Version);
+        var report = move.Move(target, InstalledWslVersion());
         foreach (var line in report.Lines)
         {
             Console.WriteLine($"  {line}");
@@ -795,6 +795,20 @@ internal static class EngineCommand
 
         return report.Succeeded ? Ok : Failed;
     }
+
+    /// <summary>A move of this install's disk, shared by the verb and the Settings page (DD365).</summary>
+    /// <param name="paths">The install.</param>
+    /// <returns>The move, refusing <c>%LOCALAPPDATA%</c> where this is the Store copy.</returns>
+    internal static EngineMove NewMove(EnginePaths paths) => new(
+        new Wsl(), paths,
+        virtualised: PackageIdentity.IsPackaged
+            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : null);
+
+    /// <summary>The installed WSL's version, or <see langword="null"/> where it cannot be read.</summary>
+    /// <returns>The version, such as <c>2.6.1.0</c>.</returns>
+    internal static string? InstalledWslVersion() =>
+        new FreeHarbor.Core.Preflight.Windows.WindowsMachineFacts().Wsl?.Version;
 
     /// <summary>Stop the engine the way a removal needs it stopped (DD317).</summary>
     /// <returns>Where the engine ended up.</returns>

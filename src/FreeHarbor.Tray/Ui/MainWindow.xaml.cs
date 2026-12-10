@@ -202,7 +202,7 @@ internal partial class MainWindow : Window
                 page = _engine;
                 break;
             case "Settings":
-                _settings ??= Add(new SettingsPage(_recall));
+                _settings ??= Add(new SettingsPage(_recall, _engineSeams.Interlude));
                 page = _settings;
                 _settings.Refresh();
                 break;

@@ -3,6 +3,7 @@
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
 - ✅ **DD364** **Containers cannot use the NVIDIA GPU: gpus all and nvidia device requests are refused, though the distro has /dev/dxg** — --gpus all and driver: nvidia are enabled by a nvidia-cdi-hook stand-in on dockerd's PATH, not by the NVIDIA Container Toolkit, which is glibc and does not run on Alpine.
+- ✅ **DD365** **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — The engine disk's location is read from WSL's BasePath and never stored by FreeHarbor, so no setting can disagree with WSL.
 
 ## Block B — The daemon client (talk to the engine)
 

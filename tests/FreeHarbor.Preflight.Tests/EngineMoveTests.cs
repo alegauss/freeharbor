@@ -141,6 +141,17 @@ public sealed class EngineMoveTests : IDisposable
     }
 
     [Fact]
+    public void The_store_copy_refuses_a_folder_it_sees_through_its_package()
+    {
+        var local = Path.Combine(_root + "-target", "Local");
+        var store = new EngineMove(new FakeWsl(), new EnginePaths(_root), Roomy, virtualised: local);
+
+        Assert.Contains("Store copy",
+            store.Refusal(Path.Combine(local, "Engine"), 1024), StringComparison.Ordinal);
+        Assert.Null(store.Refusal(_target, 1024));
+    }
+
+    [Fact]
     public void A_folder_holding_another_disk_is_refused()
     {
         Directory.CreateDirectory(_target);
