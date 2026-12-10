@@ -46,7 +46,7 @@ internal static class EngineCommand
         // --autostart and --min-api take a value, and --fsck, --compact and --compact-drill each
         // take a flag; everything else is a verb on its own.
         var allowed = mode is "--autostart" or "--min-api" or "--fsck" or "--compact"
-            or "--compact-drill" or "--remove-engine" ? 2 : 1;
+            or "--compact-drill" or "--remove-engine" or "--move-engine" ? 2 : 1;
         if (args.Length > allowed)
         {
             return Complain($"unexpected argument {args[allowed]}");
@@ -63,6 +63,7 @@ internal static class EngineCommand
             "--run" => RunEngine(),
             "--stop" => Stop(),
             "--remove-engine" => RemoveEngine(args.Length > 1 ? args[1] : ""),
+            "--move-engine" => MoveEngine(args.Length > 1 ? args[1] : ""),
             "--fsck" => Fsck(args.Length > 1 ? args[1] : ""),
             "--fsck-drill" => Drill(),
             "--compact" => Compact(args.Length > 1 ? args[1] : ""),
@@ -748,6 +749,51 @@ internal static class EngineCommand
         }
 
         return removal.Succeeded ? Ok : Failed;
+    }
+
+    /// <summary>Move the engine's disk to another folder, keeping everything on it (DD365).</summary>
+    /// <param name="target">The folder to move it to.</param>
+    /// <returns>The exit code.</returns>
+    /// <remarks>
+    /// Checked before anything stops, so a target that cannot take the disk costs nobody their
+    /// running containers. Then stopped the way a removal stops it, announced so a running host does
+    /// not start it again under the move. It does not start the engine afterwards, for the reason
+    /// <c>--fsck</c> does not (DD213): the next line of a script decides that, and this one names
+    /// the command.
+    /// </remarks>
+    private static int MoveEngine(string target)
+    {
+        if (target.Length == 0)
+        {
+            return Complain("--move-engine needs the folder to move the disk to, such as D:\\FreeHarbor");
+        }
+
+        var paths = new EnginePaths();
+        if (!paths.DistributionRegistered)
+        {
+            return Complain($"there is no {paths.DistributionName} distribution to move");
+        }
+
+        var move = new EngineMove(new Wsl(), paths);
+        if (move.Refusal(target, EngineRemoval.DiskBytes(paths)) is { } refusal)
+        {
+            Console.WriteLine($"  not moved: {refusal}");
+            return Failed;
+        }
+
+        Report(StopForRemoval());
+        var report = move.Move(target, new FreeHarbor.Core.Preflight.Windows.WindowsMachineFacts().Wsl?.Version);
+        foreach (var line in report.Lines)
+        {
+            Console.WriteLine($"  {line}");
+        }
+
+        if (report.Succeeded)
+        {
+            Console.WriteLine($"  `{CommandLine.ExecutableName} --run` starts the engine from its new place.");
+        }
+
+        return report.Succeeded ? Ok : Failed;
     }
 
     /// <summary>Stop the engine the way a removal needs it stopped (DD317).</summary>

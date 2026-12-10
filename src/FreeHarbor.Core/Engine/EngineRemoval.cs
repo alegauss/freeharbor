@@ -63,6 +63,9 @@ public sealed class EngineRemoval
         var lines = new List<string>();
         var name = _paths.DistributionName;
 
+        // Read before the unregister, which takes WSL's record of it away (DD365).
+        var moved = _paths.DistributionDirectory;
+
         _wsl.Run(WslBudget.Work, "--terminate", name);
 
         var unregistered = _wsl.Run(WslBudget.Work, "--unregister", name);
@@ -106,8 +109,51 @@ public sealed class EngineRemoval
             lines.Add($"deleted {target}");
         }
 
+        if (MovedFolder(moved, lines) is { } outside)
+        {
+            freed += outside;
+        }
+
         lines.Add($"{Spell(freed)} came back");
         return new EngineRemovalReport(lines, freed, succeeded);
+    }
+
+    /// <summary>Remove the folder a moved disk was in, where it is empty now (DD365).</summary>
+    /// <param name="folder">Where WSL kept the disk before the unregister.</param>
+    /// <param name="lines">The report, which says what happened to it.</param>
+    /// <returns>Bytes freed, or <see langword="null"/> where there was nothing outside the root.</returns>
+    /// <remarks>
+    /// The unregister deletes the disk itself. The folder was the user's choice, on a drive this
+    /// project does not own, so it is removed only where nothing else is left in it: a folder
+    /// holding somebody's other files is named and left alone.
+    /// </remarks>
+    private long? MovedFolder(string folder, List<string> lines)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_paths.Root));
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(full, root, StringComparison.OrdinalIgnoreCase)
+            || !Directory.Exists(full))
+        {
+            return null;
+        }
+
+        var size = SizeOf(full) ?? 0;
+        if (Directory.EnumerateFileSystemEntries(full).Any(entry =>
+                !string.Equals(Path.GetFileName(entry), "ext4.vhdx", StringComparison.OrdinalIgnoreCase)))
+        {
+            lines.Add($"left {full}, which holds files that are not the engine's");
+            return null;
+        }
+
+        if (Delete(full) is { } failure)
+        {
+            lines.Add($"could not delete {full}: {failure}");
+            return null;
+        }
+
+        lines.Add($"deleted {full}");
+        return size;
     }
 
     /// <summary>What a confirmation says before the engine is removed (DD317).</summary>

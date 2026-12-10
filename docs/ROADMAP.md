@@ -4,7 +4,7 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- ⏳ **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — The move itself is left: wsl --manage --move with an export fallback, the Settings row, and a preflight row that accepts a moved disk. → §DD365
+- ⏳ **DD365** (deps: —) **The engine disk lives under %LOCALAPPDATA% on C: and cannot be moved when that drive fills up** — Left: the Settings row with a folder picker and progress, the Store copy's reachable-path check, and a preflight row that accepts a moved disk. → §DD365
 - 📋 **DD370** (deps: DD364 ✅) **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — Device vendors move faster than this project, so a user holding a CDI spec for their device should not wait for a release to use it. → §DD370
 - 💭 **DD371** (deps: DD364 ✅) **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — The same laptop that has no NVIDIA card often has an Intel or AMD GPU that Mesa d3d12 or DirectML could use for inference and video work. → §DD371
 - 📋 **DD372** (deps: DD370) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — The person who wants a GPU in Ollama knows the card, not CDI, and should get from detection to a working compose without reading a spec format. → §DD372

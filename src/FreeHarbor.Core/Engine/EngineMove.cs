@@ -1,0 +1,232 @@
+namespace FreeHarbor.Core.Engine;
+
+/// <summary>What moving the engine disk did.</summary>
+/// <param name="Lines">One line per step, in order, ready to print.</param>
+/// <param name="Succeeded">Whether the distribution is registered at the target with its disk there.</param>
+public sealed record EngineMoveReport(IReadOnlyList<string> Lines, bool Succeeded);
+
+/// <summary>What a move needs to know about the drive a target folder is on.</summary>
+/// <param name="Type">What kind of drive it is.</param>
+/// <param name="FreeBytes">What it has free, or <see langword="null"/> where it would not say.</param>
+public sealed record MoveTargetDrive(DriveType Type, long? FreeBytes);
+
+/// <summary>
+/// Move the engine's virtual disk to another folder, keeping the distribution and everything in it
+/// (DD365).
+/// </summary>
+/// <remarks>
+/// <para><b>WSL moves it, and WSL then says where it is.</b> <c>wsl --manage --move</c> (WSL 2.3 and
+/// later) moves the disk and rewrites the distribution's BasePath in one operation, and
+/// <see cref="EnginePaths.DistributionDirectory"/> reads that BasePath, so nothing here records the
+/// new folder: compaction, the size readout and removal follow the disk because they ask WSL.</para>
+///
+/// <para><b>An older WSL gets the long way round, ordered so a failure loses nothing.</b> The disk is
+/// exported to the target first, as a copy. Only then is the distribution unregistered, which
+/// deletes the original, and the copy is imported in place. If that import fails the copy is still
+/// at the target and the step says how to register it by hand.</para>
+///
+/// <para>The engine must be stopped by the caller; this terminates the distribution again, because
+/// a disk WSL holds open cannot be moved.</para>
+/// </remarks>
+public sealed class EngineMove
+{
+    /// <summary>How long one WSL step of a move may take.</summary>
+    /// <remarks>
+    /// A copy of tens of gigabytes between two drives, which <see cref="WslBudget.Work"/>'s five
+    /// minutes does not cover on a spinning disk. A move cut off by a timeout is worse than a slow
+    /// one, so the budget is generous.
+    /// </remarks>
+    public static readonly TimeSpan Budget = TimeSpan.FromHours(2);
+
+    /// <summary>The room a target must have beyond the disk itself.</summary>
+    /// <remarks>
+    /// The larger of two gigabytes and a tenth of the disk: a move that fills the target drive has
+    /// moved the problem it was meant to solve onto another drive.
+    /// </remarks>
+    /// <param name="diskBytes">The disk's size.</param>
+    /// <returns>The margin, in bytes.</returns>
+    public static long Margin(long diskBytes) => Math.Max(2L << 30, diskBytes / 10);
+
+    /// <summary>The first WSL release with <c>--manage --move</c>.</summary>
+    public static readonly Version FirstWithMove = new(2, 3);
+
+    private readonly IWsl _wsl;
+    private readonly EnginePaths _paths;
+    private readonly Func<string, MoveTargetDrive> _drive;
+
+    /// <summary>Construct a move.</summary>
+    /// <param name="wsl">The launcher.</param>
+    /// <param name="paths">The install whose disk this moves.</param>
+    /// <param name="drive">What a folder's drive is; the real drives where omitted.</param>
+    public EngineMove(IWsl wsl, EnginePaths paths, Func<string, MoveTargetDrive>? drive = null)
+    {
+        ArgumentNullException.ThrowIfNull(wsl);
+        ArgumentNullException.ThrowIfNull(paths);
+        _wsl = wsl;
+        _paths = paths;
+        _drive = drive ?? DriveOf;
+    }
+
+    /// <summary>Why a folder cannot take the disk, or <see langword="null"/> where it can.</summary>
+    /// <param name="target">The folder asked for.</param>
+    /// <param name="diskBytes">The disk's size, or <see langword="null"/> where it could not be read.</param>
+    /// <returns>The refusal, as one clause.</returns>
+    public string? Refusal(string target, long? diskBytes)
+    {
+        if (string.IsNullOrWhiteSpace(target) || !Path.IsPathFullyQualified(target))
+        {
+            return $"{target} is not a full path such as D:\\FreeHarbor";
+        }
+
+        if (target.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            return $"{target} is a network path, and WSL cannot keep a disk there";
+        }
+
+        var to = Normal(target);
+        var from = Normal(_paths.DistributionDirectory);
+        if (string.Equals(to, from, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"the disk is already in {target}";
+        }
+
+        if (to.StartsWith(from + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{target} is inside the folder the disk is in now";
+        }
+
+        if (File.Exists(Path.Combine(target, "ext4.vhdx")))
+        {
+            return $"{target} already holds an ext4.vhdx, which is another distribution's disk";
+        }
+
+        var drive = _drive(target);
+        if (drive.Type is DriveType.Network)
+        {
+            return $"{target} is on a network drive, and WSL cannot keep a disk there";
+        }
+
+        if (drive.Type is DriveType.Removable or DriveType.CDRom)
+        {
+            return $"{target} is on a removable drive, and the engine would stop the moment it was unplugged";
+        }
+
+        if (drive.Type is not DriveType.Fixed)
+        {
+            return $"{target} is not on a drive this machine has";
+        }
+
+        if (diskBytes is { } size && drive.FreeBytes is { } free && free < size + Margin(size))
+        {
+            return $"{target} has {EngineRemoval.Spell(free)} free, and the disk needs "
+                + $"{EngineRemoval.Spell(size + Margin(size))} with room to grow";
+        }
+
+        return null;
+    }
+
+    /// <summary>Move the disk.</summary>
+    /// <param name="target">The folder to move it to; checked first with <see cref="Refusal"/>.</param>
+    /// <param name="wslVersion">
+    /// The installed WSL's version, such as <c>2.6.1.0</c>, or <see langword="null"/> where unknown,
+    /// which tries <c>--manage --move</c>.
+    /// </param>
+    /// <returns>What was done, and whether it worked.</returns>
+    public EngineMoveReport Move(string target, string? wslVersion)
+    {
+        var lines = new List<string>();
+        var name = _paths.DistributionName;
+        var from = _paths.DistributionDirectory;
+        var refusal = Refusal(target, EngineRemoval.DiskBytes(_paths));
+        if (refusal is not null)
+        {
+            lines.Add($"not moved: {refusal}");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        _wsl.Run(WslBudget.Work, "--terminate", name);
+        lines.Add($"moving {name} from {from} to {target}");
+
+        return CanMove(wslVersion) ? ByManage(name, target, lines) : ByExport(name, target, lines);
+    }
+
+    /// <summary>Whether this WSL has <c>--manage --move</c>.</summary>
+    /// <param name="wslVersion">Its version, or <see langword="null"/> where unknown.</param>
+    /// <returns>True where it does or might.</returns>
+    internal static bool CanMove(string? wslVersion) =>
+        wslVersion is null || !Version.TryParse(wslVersion, out var version) || version >= FirstWithMove;
+
+    private EngineMoveReport ByManage(string name, string target, List<string> lines)
+    {
+        var moved = _wsl.Run(Budget, "--manage", name, "--move", target);
+        if (!moved.Succeeded)
+        {
+            lines.Add($"WSL refused the move: {moved.Detail()}");
+            lines.Add("nothing was moved, so the disk is where it was");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        lines.Add($"moved; WSL now keeps {name} in {target}");
+        return new EngineMoveReport(lines, Succeeded: true);
+    }
+
+    private EngineMoveReport ByExport(string name, string target, List<string> lines)
+    {
+        var disk = Path.Combine(target, "ext4.vhdx");
+        try
+        {
+            Directory.CreateDirectory(target);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            lines.Add($"could not create {target}: {exception.Message}");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        var exported = _wsl.Run(Budget, "--export", name, disk, "--vhd");
+        if (!exported.Succeeded)
+        {
+            lines.Add($"could not copy the disk to {target}: {exported.Detail()}");
+            lines.Add("nothing was unregistered, so the engine is as it was");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        lines.Add($"copied the disk to {disk}");
+
+        var unregistered = _wsl.Run(WslBudget.Work, "--unregister", name);
+        if (!unregistered.Succeeded)
+        {
+            lines.Add($"could not unregister {name}: {unregistered.Detail()}");
+            lines.Add($"the engine still runs from its old disk; the copy in {target} can be deleted");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        var imported = _wsl.Run(Budget, "--import-in-place", name, disk);
+        if (!imported.Succeeded)
+        {
+            lines.Add($"could not register the copy: {imported.Detail()}");
+            lines.Add($"the disk is safe in {disk}; register it with: wsl --import-in-place {name} \"{disk}\"");
+            return new EngineMoveReport(lines, Succeeded: false);
+        }
+
+        lines.Add($"moved; WSL now keeps {name} in {target}");
+        return new EngineMoveReport(lines, Succeeded: true);
+    }
+
+    private static string Normal(string path) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    private static MoveTargetDrive DriveOf(string target)
+    {
+        try
+        {
+            var drive = new DriveInfo(Path.GetPathRoot(target) ?? target);
+            return new MoveTargetDrive(drive.DriveType, drive.IsReady ? drive.AvailableFreeSpace : null);
+        }
+        catch (Exception exception) when (exception is IOException or ArgumentException
+            or UnauthorizedAccessException)
+        {
+            return new MoveTargetDrive(DriveType.Unknown, null);
+        }
+    }
+}

@@ -164,6 +164,7 @@ public static class CommandLine
             "--run",
             "--stop",
             "--remove-engine",
+            "--move-engine",
             "--status",
             "--fsck",
             "--fsck-drill",
@@ -318,6 +319,9 @@ public static class CommandLine
           --stop           stop the engine and terminate the distribution
           --remove-engine  unregister the distribution and delete its disk, downloads and CLI,
                            before uninstalling; --all also deletes settings and details
+          --move-engine <folder>
+                           move the engine's disk to another drive, keeping every image,
+                           container and volume; the engine is stopped while it moves
           --status         what the engine is doing, by asking it
           --fsck           check the distribution's filesystem; --repair to mend what it finds
           --fsck-drill     rehearse the repair on a scratch disk dirtied on purpose, touching
