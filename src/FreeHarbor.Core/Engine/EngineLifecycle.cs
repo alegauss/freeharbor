@@ -685,6 +685,65 @@ public sealed class EngineLifecycle : IAsyncDisposable
         return $"the daemon did not stop within {grace.TotalSeconds:0}s";
     }
 
+    /// <summary>How long a revival waits for the distribution to be gone before it starts one (DD376).</summary>
+    public static readonly TimeSpan GoneBudget = TimeSpan.FromSeconds(30);
+
+    /// <summary>How often that wait asks.</summary>
+    public static readonly TimeSpan GonePoll = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Wait until WSL no longer lists the distribution as running, terminating it again while it
+    /// does (DD376).
+    /// </summary>
+    /// <param name="budget">How long to wait; <see cref="GoneBudget"/> for a revival.</param>
+    /// <param name="cancellation">Cancellation.</param>
+    /// <param name="poll">How long between questions; <see cref="GonePoll"/> unless a test says.</param>
+    /// <returns>
+    /// <see langword="null"/> once it is gone, or the clause saying why the start should wait.
+    /// </returns>
+    /// <remarks>
+    /// <para>A hurried stop gives its <c>--terminate</c> two seconds (<see cref="HurriedCall"/>), and
+    /// a stalled WSL spends them without taking anything down. The start behind it then launched a
+    /// second dockerd into a distribution whose first one was still running, and it refused on its
+    /// pid file: "process with PID 11 is still running", three times on 11 December 2026. The disk
+    /// move had the same shape and waits for WSL to let go before acting (<c>EngineMove</c>); this
+    /// is that wait for a revival.</para>
+    ///
+    /// <para>Gone means a <c>--list --running</c> that answered and did not name it. A list that
+    /// timed out is not an answer, for the reason <see cref="WhatIsThere"/> gives: folding late into
+    /// gone manufactures evidence. A list that failed without timing out is how <c>wsl.exe</c> says
+    /// nothing is running at all, and is read as gone the way <see cref="DistributionIsRunning"/>
+    /// reads it.</para>
+    /// </remarks>
+    public async Task<string?> WaitUntilGoneAsync(
+        TimeSpan budget, CancellationToken cancellation = default, TimeSpan? poll = null)
+    {
+        var deadline = DateTimeOffset.UtcNow + budget;
+        while (true)
+        {
+            var running = _wsl.Run(WslBudget.Probe, "--list", "--running", "--quiet");
+            if (!running.TimedOut && !NamesTheDistribution(running.Output))
+            {
+                return null;
+            }
+
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                return running.TimedOut
+                    ? $"wsl --list did not answer within {WslBudget.Probe.TotalSeconds:0}s, {WslFailure.WslHung}"
+                    : $"{Distribution} was still running {budget.TotalSeconds:0}s after it was terminated";
+            }
+
+            // Under the probe's budget this time, which is the one the hurried stop could not afford.
+            if (!running.TimedOut)
+            {
+                _wsl.Run(WslBudget.Probe, "--terminate", Distribution);
+            }
+
+            await Task.Delay(poll ?? GonePoll, cancellation).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Whether a <c>wsl --list</c> answer names the distribution this install owns.</summary>
     /// <param name="output">What the launcher printed.</param>
     /// <returns><see langword="true"/> where the name is in it.</returns>

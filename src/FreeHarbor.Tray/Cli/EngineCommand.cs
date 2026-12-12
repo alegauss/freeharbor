@@ -605,7 +605,14 @@ internal static class EngineCommand
             // the previous engine is in the way of the one being started, and a revival that spent
             // twenty seconds asking it nicely would be an engine kept down to be polite to it.
             lifecycle.StopAsync(EngineLifecycle.HurriedGrace, ending).GetAwaiter().GetResult();
-            var back = lifecycle.StartAsync(cancellation: ending).GetAwaiter().GetResult();
+
+            // DD376. A start into a distribution the stop did not take down launches a second dockerd,
+            // which refuses on the first one's pid file; so the start waits for it to be gone, and a
+            // wait that ran out is an attempt that failed, said in the journal, rather than a launch.
+            var back = lifecycle.WaitUntilGoneAsync(EngineLifecycle.GoneBudget, ending)
+                    .GetAwaiter().GetResult() is { } still
+                ? new EngineStatus(EngineState.Stopped, $"not started again: {still}")
+                : lifecycle.StartAsync(cancellation: ending).GetAwaiter().GetResult();
             if (back.Usable)
             {
                 revival.Revived();

@@ -1609,6 +1609,71 @@ public sealed class EngineLifecycleTests
     }
 
     [Fact]
+    public async Task A_distribution_wsl_no_longer_lists_is_gone_at_once()
+    {
+        // DD376. The ordinary revival: the hurried terminate landed, so the wait costs one question.
+        var wsl = new FakeWsl();
+        wsl.Default = new WslResult(0, "Ubuntu\r\n", null);
+        await using var engine = new EngineLifecycle(wsl, new FakeDaemon(), new FakeBackend(Ok200), Pipe(), Owned);
+
+        Assert.Null(await engine.WaitUntilGoneAsync(TimeSpan.FromSeconds(5), poll: TimeSpan.Zero));
+        Assert.Single(wsl.Invocations);
+    }
+
+    [Fact]
+    public async Task A_list_that_says_nothing_is_running_reads_as_gone()
+    {
+        // wsl --list --running exits non-zero when no distribution is up; that is the answer, not a stall.
+        var wsl = new FakeWsl().Answer(-1, "There are no running distributions.\r\n");
+        await using var engine = new EngineLifecycle(wsl, new FakeDaemon(), new FakeBackend(Ok200), Pipe(), Owned);
+
+        Assert.Null(await engine.WaitUntilGoneAsync(TimeSpan.FromSeconds(5), poll: TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task A_distribution_still_running_after_the_stop_is_terminated_again_until_it_goes()
+    {
+        // The failure of 11 December 2026: the hurried terminate ran out of its two seconds, the
+        // distribution stayed up, and the start behind it refused on the old dockerd's pid file.
+        var wsl = new FakeWsl()
+            .Answer(0, "freeharbor\r\n").Answer(0)
+            .Answer(0, "freeharbor\r\nUbuntu\r\n").Answer(0)
+            .Answer(0, "Ubuntu\r\n");
+        await using var engine = new EngineLifecycle(wsl, new FakeDaemon(), new FakeBackend(Ok200), Pipe(), Owned);
+
+        Assert.Null(await engine.WaitUntilGoneAsync(TimeSpan.FromSeconds(30), poll: TimeSpan.Zero));
+        Assert.Equal(2, wsl.Invocations.Count(argv => argv is ["--terminate", "freeharbor"]));
+        Assert.All(wsl.Budgets, budget => Assert.Equal(WslBudget.Probe, budget));
+    }
+
+    [Fact]
+    public async Task A_distribution_that_never_goes_says_so_instead_of_being_started_into()
+    {
+        var wsl = new FakeWsl();
+        wsl.Default = new WslResult(0, "freeharbor\r\n", null);
+        await using var engine = new EngineLifecycle(wsl, new FakeDaemon(), new FakeBackend(Ok200), Pipe(), Owned);
+
+        var still = await engine.WaitUntilGoneAsync(TimeSpan.Zero, poll: TimeSpan.Zero);
+
+        Assert.Equal("freeharbor was still running 0s after it was terminated", still);
+    }
+
+    [Fact]
+    public async Task A_list_that_hangs_is_never_read_as_gone()
+    {
+        // A stalled WSL answering nothing is the very case this wait is for; reading it as gone
+        // would start into the old daemon exactly as before.
+        var wsl = new FakeWsl().Hang();
+        await using var engine = new EngineLifecycle(wsl, new FakeDaemon(), new FakeBackend(Ok200), Pipe(), Owned);
+
+        var still = await engine.WaitUntilGoneAsync(TimeSpan.Zero, poll: TimeSpan.Zero);
+
+        Assert.NotNull(still);
+        Assert.True(WslFailure.SaysWslIsNotAnswering(still));
+        Assert.DoesNotContain(wsl.Invocations, argv => argv is ["--terminate", ..]);
+    }
+
+    [Fact]
     public async Task A_hurried_stop_does_not_pay_a_launch_to_ask_whether_the_terminate_is_worth_it()
     {
         // `DistributionRegistered` is a `wsl --list`, so the question costs exactly what the answer

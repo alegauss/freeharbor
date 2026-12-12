@@ -86,22 +86,6 @@ its device requests.
 Done when: on a machine with an NVIDIA card, the card is shown, Test prints nvidia-smi,
 and the copied snippet starts Ollama on the GPU unchanged.
 
-### §DD376 DD376 · Confirm the distribution stopped before a revival relaunches it
-
-EngineRevival stops the lifecycle and starts it again. The stop asks WSL to terminate
-the distribution, and when WSL is itself stalled that request can return without the
-virtual machine having let go of the old dockerd. The start then launches a second
-dockerd, which reads /var/run/docker.pid, finds PID 11 alive and exits: "failed to start
-daemon, ensure docker is not running or delete /var/run/docker.pid". Measured three
-times on 11 December 2026 (12:20, 12:28, 15:40), each one adding a failed attempt and a
-longer outage.
-
-The disk move already had this shape and fixed it in f74ede0 by waiting for WSL to
-release the disk before acting. The revival should do the same: after the stop, poll wsl
---list --running until the distribution is gone, within a bounded wait, and only then
-start. If the wait runs out, say so in the journal instead of launching into a daemon
-that is still there.
-
 ### §DD377 DD377 · A relay that does not spawn wsl.exe per connection
 
 WslSocatBackend opens each pipe connection by starting wsl.exe -d freeharbor --exec
