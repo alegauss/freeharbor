@@ -39,6 +39,39 @@ public sealed class SettingsPageTests
     }
 
     [Fact]
+    public void An_update_whose_engine_answered_ends_on_running_not_starting()
+    {
+        var said = SettingsPage.WslUpdateEnding(
+            new FreeHarbor.Core.Engine.WslResult(0, "Atualizando para a versão: 3.0.5.\n", null), engineBack: true);
+
+        Assert.StartsWith("WSL updated. The engine is running again.", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Starting", said, StringComparison.Ordinal);
+        Assert.Contains("3.0.5", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_update_whose_engine_stayed_quiet_says_so_and_where_to_look()
+    {
+        var said = SettingsPage.WslUpdateEnding(new FreeHarbor.Core.Engine.WslResult(0, "", null), engineBack: false);
+
+        Assert.Contains("has not answered after 2 minutes", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_update_that_never_ran_says_wsl_was_not_updated()
+    {
+        Assert.StartsWith("WSL was not updated.", SettingsPage.WslUpdateEnding(null, engineBack: true),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_install_step_is_named_as_installing_and_warns_of_the_prompt()
+    {
+        Assert.Contains("Installing", SettingsPage.WslInstallingText, StringComparison.Ordinal);
+        Assert.Contains("administrator", SettingsPage.WslInstallingText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_wsl_update_that_ran_out_of_time_says_how_long_it_had()
     {
         var said = SettingsPage.WslUpdateOutcome(

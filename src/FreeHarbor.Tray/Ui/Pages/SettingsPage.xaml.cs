@@ -174,28 +174,103 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
         UpdateWslButton.IsEnabled = false;
         WslProgress.Visibility = Visibility.Visible;
         WslUpdateSaid.Visibility = Visibility.Visible;
-        WslUpdateSaid.Text = "Stopping the engine and updating WSL…";
+        WslUpdateSaid.Text = "Stopping the engine…";
 
         _interlude.Expected();
+        Core.Engine.WslResult? result = null;
         try
         {
-            var result = await Task.Run(() =>
+            result = await Task.Run(() =>
             {
                 Cli.EngineCommand.StopForRemoval();
+
+                // The step that can sit for minutes, behind a UAC prompt, so it is named as itself
+                // and not left under "Stopping".
+                Dispatcher.BeginInvoke(() => WslUpdateSaid.Text = WslInstallingText);
                 return new Core.Engine.Wsl().Run(WslUpdateBudget, "--update");
             }).ConfigureAwait(true);
 
             WslUpdateSaid.Text = WslUpdateOutcome(result);
         }
+        catch (Exception failure) when (failure is System.IO.IOException or InvalidOperationException
+            or System.ComponentModel.Win32Exception)
+        {
+            // A handler on the UI thread that throws takes the tray with it; the ending below says
+            // the update did not happen, which is what is known.
+        }
         finally
         {
             // On every ending: the window stopped the engine, so the window puts it back (DD213).
             _interlude.StartAgain();
-            WslProgress.Visibility = Visibility.Collapsed;
-            UpdateWslButton.IsEnabled = true;
-            _updatingWsl = false;
-            _ = DrawWslAsync();
         }
+
+        // The start is the tray's and returns at once, so "starting again" is only true until the
+        // engine answers; the page waits for that and says where things ended up.
+        var back = await EngineAnswersAsync(EngineBackBudget).ConfigureAwait(true);
+        WslUpdateSaid.Text = WslUpdateEnding(result, back);
+        WslProgress.Visibility = Visibility.Collapsed;
+        UpdateWslButton.IsEnabled = true;
+        _updatingWsl = false;
+        _ = DrawWslAsync();
+    }
+
+    /// <summary>What the page says while <c>wsl --update</c> runs.</summary>
+    internal const string WslInstallingText =
+        "Installing the WSL update. Windows may ask for administrator rights.";
+
+    /// <summary>How long the page waits for the engine to answer after an update.</summary>
+    internal static readonly TimeSpan EngineBackBudget = TimeSpan.FromMinutes(2);
+
+    /// <summary>Ask the engine until it answers or the budget runs out.</summary>
+    /// <param name="budget">How long to keep asking.</param>
+    /// <returns><see langword="true"/> once it answered.</returns>
+    private static async Task<bool> EngineAnswersAsync(TimeSpan budget)
+    {
+        var deadline = DateTimeOffset.UtcNow + budget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if ((await Core.Engine.EnginePing.AskAsync().ConfigureAwait(true)).Answered)
+            {
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(true);
+        }
+
+        return false;
+    }
+
+    /// <summary>The last word on an update, once the engine answered or did not (DD378).</summary>
+    /// <param name="result">What <c>wsl --update</c> did, or null where the stop before it threw.</param>
+    /// <param name="engineBack">Whether the engine answered again.</param>
+    /// <returns>One or two sentences.</returns>
+    internal static string WslUpdateEnding(Core.Engine.WslResult? result, bool engineBack)
+    {
+        var engine = engineBack
+            ? "The engine is running again."
+            : $"The engine has not answered after {EngineBackBudget.TotalMinutes:0} minutes; the Engine page shows what it is doing.";
+        if (result is null)
+        {
+            return $"WSL was not updated. {engine}";
+        }
+
+        var said = WhatWslSaid(result);
+        if (result.TimedOut)
+        {
+            return $"wsl --update did not finish within {WslUpdateBudget.TotalMinutes:0} minutes. {engine}";
+        }
+
+        return result.ExitCode == 0
+            ? $"WSL updated. {engine}{said}"
+            : $"WSL was not updated (exit {result.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"}). {engine}{said}";
+    }
+
+    private static string WhatWslSaid(Core.Engine.WslResult result)
+    {
+        var last = result.Output
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .LastOrDefault();
+        return string.IsNullOrEmpty(last) ? "" : $" WSL said: {last}";
     }
 
     /// <summary>How long <c>wsl --update</c> may take: a download of a few hundred MB and an install.</summary>
@@ -207,10 +282,7 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
     internal static string WslUpdateOutcome(Core.Engine.WslResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        var last = result.Output
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .LastOrDefault();
-        var said = string.IsNullOrEmpty(last) ? "" : $" WSL said: {last}";
+        var said = WhatWslSaid(result);
 
         if (result.TimedOut)
         {
