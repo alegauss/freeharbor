@@ -253,6 +253,13 @@ public sealed class EnginePaths
     /// <summary>The titles, descriptions and icons saved in FreeHarbor on this machine (DD296).</summary>
     public string Details => Path.Combine(Root, "details.json");
 
+    /// <summary>The newest WSL release, and when GitHub was last asked about it (DD378).</summary>
+    /// <remarks>
+    /// Kept between runs so the question is asked at most once a day however often the window opens;
+    /// its absence means it has never been asked.
+    /// </remarks>
+    public string WslRelease => Path.Combine(Root, "wsl-release.json");
+
     /// <summary>What the engine host saw, kept after the window that showed it is gone (DD137).</summary>
     /// <remarks>
     /// Beside <c>provision.log</c>, which the installer already writes into this same root and for

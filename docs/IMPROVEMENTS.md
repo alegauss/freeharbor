@@ -123,22 +123,6 @@ measuring against DD142 and DD179, which are the relay's earlier failures.
 
 ## Block C — The window (claude-tray's elements)
 
-### §DD378 DD378 · Say on the Engine page when WSL is out of date
-
-Asked for on 12 December 2026, while reading a journal where WSL 2.5.10 on a Windows
-Insider build stopped answering for tens of seconds several times an hour (DD375). The
-Settings page's Engine pane already reports the engine; it says nothing about the WSL
-underneath it, which is the layer that failed.
-
-The installed version is local and cheap: wsl --version, read the way the preflight
-already reads console tools, with the localised labels ignored and the first dotted
-number taken. What "current" means is the open question. The newest release is published
-on GitHub (microsoft/WSL), so knowing it is an outbound request this app does not make
-today; it should be made rarely, cached, and fail silent, and a pre-release must not
-count as newer. The remedy is a button that runs wsl --update, which needs elevation on
-some machines and stops every distribution, so it asks first and says the engine will
-restart.
-
 ## Block D — Container operations (what a user came to do)
 
 ## Block E — Images, volumes and networks

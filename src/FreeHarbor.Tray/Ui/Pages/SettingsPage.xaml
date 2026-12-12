@@ -255,9 +255,39 @@
 
       <TextBlock Text="Engine" Style="{StaticResource PaneTitle}" />
 
+      <!-- DD378. The WSL underneath the engine, against the newest release GitHub names, asked at
+           most once a day. An old WSL is the first suspect when WSL itself stops answering. -->
+      <TextBlock Text="WSL" Style="{StaticResource SectionHead}" />
+      <TextBlock Style="{StaticResource SectionLead}"
+                 Text="The engine runs in a WSL distribution, so a stalled or outdated WSL takes it down too." />
+      <Border CornerRadius="6" BorderThickness="1" Padding="16,12"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="WslInstalled" Style="{StaticResource CardName}" Text="WSL" />
+              <TextBlock x:Name="WslTag" Style="{StaticResource CardTag}" Visibility="Collapsed" />
+            </StackPanel>
+            <TextBlock x:Name="WslSaid" Style="{StaticResource CardText}" Text="Reading the version…" />
+          </StackPanel>
+          <Button x:Name="UpdateWslButton" Grid.Column="1" Content="Update WSL…" Click="UpdateWsl"
+                  Padding="12,2" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
+                  Visibility="Collapsed" />
+        </Grid>
+      </Border>
+      <ProgressBar x:Name="WslProgress" IsIndeterminate="True" Height="4" Margin="0,8,0,0"
+                   Visibility="Collapsed" />
+      <TextBlock x:Name="WslUpdateSaid" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
+                 Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
       <!-- DD365. Where the engine's disk is, read from WSL and never from a setting, and the move
            that is the remedy for a full C: drive. Behind it is the same move the move-engine verb runs. -->
-      <TextBlock Text="Engine disk" Style="{StaticResource SectionHead}" />
+      <TextBlock Text="Engine disk" Style="{StaticResource SectionHead}" Margin="0,24,0,0" />
       <TextBlock Style="{StaticResource SectionLead}"
                  Text="Every image, container and volume lives in this one file. Move it to another drive when this one fills up; the engine is stopped while it moves and starts again from the new place." />
       <Border CornerRadius="6" BorderThickness="1" Padding="16,12"

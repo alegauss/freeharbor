@@ -277,19 +277,26 @@ public sealed partial class ReleaseCheck
 public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
 {
     private readonly HttpClient _client;
+    private readonly string _url;
 
     /// <summary>Construct a feed with its own client.</summary>
-    public GitHubReleaseFeed()
-        : this(new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
+    /// <param name="url">
+    /// The release to read; this project's own unless named. DD378 passes WSL's.
+    /// </param>
+    public GitHubReleaseFeed(string url = ReleaseCheck.LatestReleaseApi)
+        : this(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, url)
     {
     }
 
     /// <summary>Construct a feed over a supplied client.</summary>
     /// <param name="client">The client to use, owned by this instance.</param>
-    public GitHubReleaseFeed(HttpClient client)
+    /// <param name="url">The release to read.</param>
+    public GitHubReleaseFeed(HttpClient client, string url = ReleaseCheck.LatestReleaseApi)
     {
         ArgumentNullException.ThrowIfNull(client);
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
         _client = client;
+        _url = url;
 
         // The API answers 403 to a request with no user agent, which would read here as "nothing
         // newer" forever. The product and its version, and deliberately nothing else: there is no
@@ -300,7 +307,7 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
 
     /// <inheritdoc/>
     public Task<string> LatestAsync(CancellationToken cancellation) =>
-        _client.GetStringAsync(ReleaseCheck.LatestReleaseApi, cancellation);
+        _client.GetStringAsync(_url, cancellation);
 
     /// <inheritdoc/>
     public void Dispose() => _client.Dispose();

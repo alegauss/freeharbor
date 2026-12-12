@@ -95,6 +95,131 @@ internal partial class SettingsPage : System.Windows.Controls.UserControl
         OverridesTable.Visibility = overrides.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         DrawDisk();
+        _ = DrawWslAsync();
+    }
+
+    private bool _readingWsl;
+    private bool _updatingWsl;
+
+    /// <summary>The installed WSL against the newest release (DD378).</summary>
+    /// <remarks>
+    /// Off the thread that draws: <c>wsl --version</c> is a subprocess, and on a day GitHub is asked
+    /// that is a request too. The answer is cached for a day by <see cref="Core.Releases.WslRelease"/>,
+    /// so a visit costs one subprocess and usually no request.
+    /// </remarks>
+    private async Task DrawWslAsync()
+    {
+        if (_readingWsl || _updatingWsl)
+        {
+            return;
+        }
+
+        _readingWsl = true;
+        try
+        {
+            var release = new Core.Releases.WslRelease(new Core.Engine.EnginePaths().WslRelease);
+            var installed = await Task.Run(Cli.EngineCommand.InstalledWslVersion).ConfigureAwait(true);
+            var latest = await release.LatestAsync().ConfigureAwait(true);
+            var currency = Core.Releases.WslRelease.Compare(installed, latest);
+
+            WslInstalled.Text = Core.Releases.WslRelease.Parse(installed) is { } mine
+                ? $"WSL {mine.ToString(3)}"
+                : "WSL";
+            WslTag.Text = currency switch
+            {
+                Core.Releases.WslCurrency.Outdated => "update available",
+                Core.Releases.WslCurrency.Current => "up to date",
+                _ => "",
+            };
+            WslTag.Visibility = WslTag.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            WslSaid.Text = Core.Releases.WslRelease.Describe(installed, latest);
+
+            // Offered where it is known to help, and where it could not be known: a wsl --update on a
+            // current WSL says so and changes nothing.
+            UpdateWslButton.Visibility = currency is Core.Releases.WslCurrency.Current
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+        }
+        finally
+        {
+            _readingWsl = false;
+        }
+    }
+
+    /// <summary>Run <c>wsl --update</c>, once asked (DD378).</summary>
+    /// <param name="sender">Unused.</param>
+    /// <param name="e">Unused.</param>
+    /// <remarks>
+    /// The update stops every distribution, so the tray is told the stop is wanted and the engine is
+    /// put back afterwards, the way the disk move does it (DD365). Windows may ask for administrator
+    /// rights, and that prompt is WSL's own.
+    /// </remarks>
+    private async void UpdateWsl(object sender, RoutedEventArgs e)
+    {
+        var answer = System.Windows.MessageBox.Show(
+            Window.GetWindow(this),
+            "WSL updates from Microsoft, which stops every WSL distribution, the engine and its containers "
+            + "included. Windows may ask for administrator rights. The engine starts again when it is done."
+            + "\n\nUpdate WSL now?",
+            "Update WSL",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
+        if (answer is not System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _updatingWsl = true;
+        UpdateWslButton.IsEnabled = false;
+        WslProgress.Visibility = Visibility.Visible;
+        WslUpdateSaid.Visibility = Visibility.Visible;
+        WslUpdateSaid.Text = "Stopping the engine and updating WSL…";
+
+        _interlude.Expected();
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                Cli.EngineCommand.StopForRemoval();
+                return new Core.Engine.Wsl().Run(WslUpdateBudget, "--update");
+            }).ConfigureAwait(true);
+
+            WslUpdateSaid.Text = WslUpdateOutcome(result);
+        }
+        finally
+        {
+            // On every ending: the window stopped the engine, so the window puts it back (DD213).
+            _interlude.StartAgain();
+            WslProgress.Visibility = Visibility.Collapsed;
+            UpdateWslButton.IsEnabled = true;
+            _updatingWsl = false;
+            _ = DrawWslAsync();
+        }
+    }
+
+    /// <summary>How long <c>wsl --update</c> may take: a download of a few hundred MB and an install.</summary>
+    internal static readonly TimeSpan WslUpdateBudget = TimeSpan.FromMinutes(10);
+
+    /// <summary>What to say once <c>wsl --update</c> returned (DD378).</summary>
+    /// <param name="result">What it did.</param>
+    /// <returns>One or two sentences, with WSL's own last line where it wrote one.</returns>
+    internal static string WslUpdateOutcome(Core.Engine.WslResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var last = result.Output
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .LastOrDefault();
+        var said = string.IsNullOrEmpty(last) ? "" : $" WSL said: {last}";
+
+        if (result.TimedOut)
+        {
+            return $"wsl --update did not finish within {WslUpdateBudget.TotalMinutes:0} minutes. Starting the engine again.";
+        }
+
+        return result.ExitCode == 0
+            ? $"WSL updated. Starting the engine again.{said}"
+            : $"WSL was not updated (exit {result.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"}). Starting the engine again.{said}";
     }
 
     /// <summary>Where WSL says the disk is, and how large its folder is (DD365).</summary>

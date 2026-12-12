@@ -11,8 +11,6 @@
 
 ## Block C — The window (claude-tray's elements)
 
-- 💭 **DD378** (deps: —) **The Engine page never says the installed WSL is older than the current release, or how to update it** — An old WSL is the first suspect when WSL itself stops answering, and nothing in the window names the version or offers wsl --update. → §DD378
-
 ## Block D — Container operations (what a user came to do)
 
 ## Block E — Images, volumes and networks

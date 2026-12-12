@@ -134,6 +134,23 @@ internal partial class MainWindow : Window
     /// <returns><see langword="false"/> where this window has no such destination.</returns>
     internal bool ShowTab(string header)
     {
+        // DD378: Settings has panes of its own, so a capture can name one as Settings/Engine.
+        var slash = header.IndexOf('/', StringComparison.Ordinal);
+        if (slash > 0)
+        {
+            var pane = header[(slash + 1)..];
+            if (!ShowTab(header[..slash]) || _settings is null
+                || !SettingsPage.Pages.Contains(pane, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            _settings.SelectPage(SettingsPage.Pages.First(
+                name => string.Equals(name, pane, StringComparison.OrdinalIgnoreCase)));
+            UpdateLayout();
+            return true;
+        }
+
         var found = Strip.Children.OfType<System.Windows.Controls.RadioButton>()
             .FirstOrDefault(nav =>
                 string.Equals(nav.Tag?.ToString(), header, StringComparison.OrdinalIgnoreCase));

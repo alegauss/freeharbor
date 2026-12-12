@@ -19,4 +19,31 @@ public sealed class SettingsPageTests
     {
         Assert.Equal(["Details", "Engine"], SettingsPage.Pages);
     }
+
+    [Fact]
+    public void A_wsl_update_that_worked_says_so_and_quotes_wsl()
+    {
+        var said = SettingsPage.WslUpdateOutcome(
+            new FreeHarbor.Core.Engine.WslResult(0, "Checking for updates.\nUpdating WSL to 2.6.1.\n", null));
+
+        Assert.StartsWith("WSL updated.", said, StringComparison.Ordinal);
+        Assert.Contains("Updating WSL to 2.6.1.", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_wsl_update_that_failed_names_its_exit_code()
+    {
+        var said = SettingsPage.WslUpdateOutcome(new FreeHarbor.Core.Engine.WslResult(1, "", "denied"));
+
+        Assert.Contains("not updated (exit 1)", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_wsl_update_that_ran_out_of_time_says_how_long_it_had()
+    {
+        var said = SettingsPage.WslUpdateOutcome(
+            new FreeHarbor.Core.Engine.WslResult(null, "", null, TimedOut: true));
+
+        Assert.Contains("did not finish within 10 minutes", said, StringComparison.Ordinal);
+    }
 }
