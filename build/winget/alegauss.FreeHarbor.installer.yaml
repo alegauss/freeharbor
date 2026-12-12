@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: alegauss.FreeHarbor
-PackageVersion: 2.3.0
+PackageVersion: 2.4.0
 InstallerType: inno
 Scope: user
 InstallModes:
@@ -16,15 +16,15 @@ ExpectedReturnCodes:
   - InstallerReturnCode: 7
     ReturnResponse: systemNotSupported
     ReturnResponseUrl: https://github.com/alegauss/freeharbor#installing
-ReleaseDate: 2026-12-10
+ReleaseDate: 2026-12-12
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/alegauss/freeharbor/releases/download/v2.3.0/FreeHarbor-Setup-2.3.0.exe
-    InstallerSha256: 2F247F9F835C3078E57968570D945E3D425860D188D4515D56A581F009347F36
+    InstallerUrl: https://github.com/alegauss/freeharbor/releases/download/v2.4.0/FreeHarbor-Setup-2.4.0.exe
+    InstallerSha256: 3A52DDE060E8C6A0A93F1BA89A390FD34EDCEEA4E90A279D45FB1A367DC50191
     AppsAndFeaturesEntries:
-      - DisplayName: FreeHarbor 2.3.0
+      - DisplayName: FreeHarbor 2.4.0
         Publisher: FreeHarbor contributors
-        DisplayVersion: 2.3.0
+        DisplayVersion: 2.4.0
         ProductCode: '{6B0E4D2A-9C77-4A31-8F5E-FREEHARBOR0001}_is1'
         InstallerType: inno
 ManifestType: installer
