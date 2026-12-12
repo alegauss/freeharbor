@@ -86,9 +86,58 @@ its device requests.
 Done when: on a machine with an NVIDIA card, the card is shown, Test prints nvidia-smi,
 and the copied snippet starts Ollama on the GPU unchanged.
 
+### §DD376 DD376 · Confirm the distribution stopped before a revival relaunches it
+
+EngineRevival stops the lifecycle and starts it again. The stop asks WSL to terminate
+the distribution, and when WSL is itself stalled that request can return without the
+virtual machine having let go of the old dockerd. The start then launches a second
+dockerd, which reads /var/run/docker.pid, finds PID 11 alive and exits: "failed to start
+daemon, ensure docker is not running or delete /var/run/docker.pid". Measured three
+times on 11 December 2026 (12:20, 12:28, 15:40), each one adding a failed attempt and a
+longer outage.
+
+The disk move already had this shape and fixed it in f74ede0 by waiting for WSL to
+release the disk before acting. The revival should do the same: after the stop, poll wsl
+--list --running until the distribution is gone, within a bounded wait, and only then
+start. If the wait runs out, say so in the journal instead of launching into a daemon
+that is still there.
+
+### §DD377 DD377 · A relay that does not spawn wsl.exe per connection
+
+WslSocatBackend opens each pipe connection by starting wsl.exe -d freeharbor --exec
+socat - UNIX-CONNECT:/var/run/docker.sock. Sampled idle on 12 December 2026, that was
+about six connections every thirty seconds from the host's own polls and editor tooling,
+each one a wsl.exe pair created through WslService. When WslService stalls, as the
+journal behind DD375 shows it does for tens of seconds at a time, every docker client
+and the host's own ping stall with it even though dockerd inside the distribution is
+answering.
+
+Two directions, neither designed yet. A Hyper-V socket (AF_HYPERV on Windows, AF_VSOCK
+in the distribution) gives a channel that does not pass through wsl.exe at all, at the
+cost of a listener inside the distribution and of finding the VM's id. A single
+long-lived wsl.exe carrying a multiplexed stream keeps the current transport but pays
+process creation once, at the cost of a framing protocol on both ends. Either one needs
+measuring against DD142 and DD179, which are the relay's earlier failures.
+
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
+
+### §DD378 DD378 · Say on the Engine page when WSL is out of date
+
+Asked for on 12 December 2026, while reading a journal where WSL 2.5.10 on a Windows
+Insider build stopped answering for tens of seconds several times an hour (DD375). The
+Settings page's Engine pane already reports the engine; it says nothing about the WSL
+underneath it, which is the layer that failed.
+
+The installed version is local and cheap: wsl --version, read the way the preflight
+already reads console tools, with the localised labels ignored and the first dotted
+number taken. What "current" means is the open question. The newest release is published
+on GitHub (microsoft/WSL), so knowing it is an outbound request this app does not make
+today; it should be made rarely, cached, and fail silent, and a pre-release must not
+count as newer. The remedy is a button that runs wsl --update, which needs elevation on
+some machines and stops every distribution, so it asks first and says the engine will
+restart.
 
 ## Block D — Container operations (what a user came to do)
 

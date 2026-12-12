@@ -4,9 +4,14 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
+- 📋 **DD376** (deps: DD375 ✅) **A revival relaunches dockerd while the old one still runs, and the start fails on its pid file** — Three restarts on 11 December failed with "process with PID 11 is still running" because the terminate never landed and nothing checked it had. → §DD376
+- 💭 **DD377** (deps: —) **Every connection to the engine pipe spawns a wsl.exe, so a slow WSL service silences docker too** — The relay ties each ping and docker call to process creation through WslService, which is the part that stalls. → §DD377
+
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)
+
+- 💭 **DD378** (deps: —) **The Engine page never says the installed WSL is older than the current release, or how to update it** — An old WSL is the first suspect when WSL itself stops answering, and nothing in the window names the version or offers wsl --update. → §DD378
 
 ## Block D — Container operations (what a user came to do)
 

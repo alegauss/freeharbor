@@ -133,6 +133,7 @@
 - ✅ **DD370** **A device FreeHarbor has no provider for cannot reach a container, and nothing shows which devices the engine exposes** — User CDI specs reach containers at each start; read health lists each device, its source and state (design recorded in `src/FreeHarbor.Core/Engine/Devices/UserDeviceSpecs.cs`).
 - ✅ **DD371** **Intel and AMD GPUs reach WSL through /dev/dxg too, but no provider exposes them to containers** — Each start offers microsoft.com/dxg=all, so an Intel or AMD GPU reaches d3d12 Mesa and DirectML images (design recorded in `src/FreeHarbor.Core/Engine/Devices/DxgDeviceProvider.cs`).
 - ✅ **DD372 (cards, Test, copy, import, chip)** **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — The Engine page lists each device with Test, copy snippets and Import spec; a project page names the devices it holds.
+- ✅ **DD375** **The host terminates the distribution and every container when WSL itself stalls for 30 seconds** — A reading that says WSL itself is not answering now gets 60 quiet polls, two to five minutes, before the host terminates the distribution, instead of six.
 
 ## Block B — The daemon client (talk to the engine)
 

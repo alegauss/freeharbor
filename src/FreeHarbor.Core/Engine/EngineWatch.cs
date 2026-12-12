@@ -51,6 +51,18 @@ public sealed class EngineWatch
     /// </remarks>
     public const int ToleratedQuietPolls = 6;
 
+    /// <summary>How long a silence may last when the reading says WSL itself is not answering (DD375).</summary>
+    /// <remarks>
+    /// Measured on one machine between 7 and 12 December 2026: 16 of the 23 runs that reached
+    /// <see cref="ToleratedQuietPolls"/> carried <see cref="WslFailure.WslHung"/>, and each became a
+    /// restart that terminated the distribution and every container in it. The terminate goes through
+    /// the same <c>wsl.exe</c> that is not answering, so it cannot help, and three times it never
+    /// landed at all. WSL came back on its own in every one of them. So this reading waits longer:
+    /// at two seconds between polls and three for the ping, sixty of them is two to five minutes.
+    /// A WSL still hung past that is what Restart WSL is for (DD344, DD345).
+    /// </remarks>
+    public const int ToleratedWslHungPolls = 60;
+
     /// <summary>How many polls in a row have failed to find the engine.</summary>
     public int QuietPolls { get; private set; }
 
@@ -100,7 +112,20 @@ public sealed class EngineWatch
         }
 
         QuietPolls++;
-        return !now.Conclusive && QuietPolls < ToleratedQuietPolls;
+        return !now.Conclusive && QuietPolls < Tolerance(now);
+    }
+
+    /// <summary>How many quiet polls this reading is allowed (DD375).</summary>
+    /// <param name="now">What the poll observed.</param>
+    /// <returns>The longer run where WSL itself is not answering, the usual one otherwise.</returns>
+    /// <remarks>
+    /// Decided on the latest reading rather than the first, so a silence that turns out to be
+    /// something else falls back to the usual run once the detail stops naming WSL.
+    /// </remarks>
+    public static int Tolerance(EngineStatus now)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        return WslFailure.SaysWslIsNotAnswering(now.Detail) ? ToleratedWslHungPolls : ToleratedQuietPolls;
     }
 
     /// <summary>What to say about the poll that began the silence (DD174, DD180).</summary>

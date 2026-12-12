@@ -867,8 +867,9 @@ public sealed class EngineLifecycle : IAsyncDisposable
     /// <para><b>Except where the probe hung</b> (DD352). A question that cheap, touching no
     /// distribution, does not take a whole <see cref="WslBudget.Probe"/> on a merely busy machine, and
     /// on 16 November 2026 it was the only evidence there was: WSL hung from logon without ever
-    /// writing <see cref="WslFailure.WslNotAnswering"/>. Still not a verdict about the engine, so no
-    /// watch acts on it; it is what lets the journal's reader offer Restart WSL.</para>
+    /// writing <see cref="WslFailure.WslNotAnswering"/>. Still not a verdict about the engine; it is
+    /// what lets the journal's reader offer Restart WSL, and what makes the watch wait longer before
+    /// terminating a distribution through a WSL that cannot carry the request (DD375).</para>
     /// </remarks>
     private string WhatIsThere()
     {

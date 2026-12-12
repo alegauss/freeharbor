@@ -247,6 +247,69 @@ public sealed class EngineWatchTests
         Assert.DoesNotContain("relay", watch.WhenItWentQuiet(first, null), StringComparison.Ordinal);
     }
 
+    /// <summary>The reading the journal carried in 16 of 23 restarts, 7 to 12 December 2026.</summary>
+    private static EngineStatus WslHung(bool first = true) =>
+        new(EngineState.Starting,
+            "the launcher is alive, but wsl --list did not answer within 15s, "
+            + WslFailure.WslHung
+            + (first ? "" : $" as of the {EngineWatch.FirstQuietPoll}")
+            + " and no answer within 3s");
+
+    [Fact]
+    public void A_stalled_wsl_is_waited_out_past_the_usual_run()
+    {
+        // DD375. The terminate the usual run ends in goes through the same wsl.exe that is not
+        // answering, so it cannot help and it costs every container; WSL came back on its own.
+        var watch = new EngineWatch();
+
+        Assert.True(watch.KeepServing(WslHung()));
+        for (var i = 1; i < EngineWatch.ToleratedQuietPolls * 2; i++)
+        {
+            Assert.True(watch.KeepServing(WslHung(first: false)));
+        }
+
+        Assert.True(watch.KeepServing(Running()));
+        Assert.Equal(0, watch.QuietPolls);
+    }
+
+    [Fact]
+    public void A_wsl_that_stays_stalled_still_ends_the_watch()
+    {
+        // Waiting longer is not waiting forever: a WSL hung past this is what Restart WSL is for.
+        var watch = new EngineWatch();
+
+        for (var i = 0; i < EngineWatch.ToleratedWslHungPolls - 1; i++)
+        {
+            Assert.True(watch.KeepServing(WslHung(first: i == 0)));
+        }
+
+        Assert.False(watch.KeepServing(WslHung(first: false)));
+        Assert.Equal(EngineWatch.ToleratedWslHungPolls, watch.QuietPolls);
+        Assert.Contains($"{EngineWatch.ToleratedWslHungPolls} polls in a row",
+            watch.WhyItStopped(WslHung(first: false)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_conclusive_answer_ends_the_watch_even_while_wsl_is_stalled()
+    {
+        // The held launcher handle cannot be forged by a stall, so a daemon that exited is acted on
+        // at once, whatever the run before it was.
+        var watch = new EngineWatch();
+        watch.KeepServing(WslHung());
+
+        Assert.False(watch.KeepServing(
+            new EngineStatus(EngineState.Stopped, "the daemon exited") { Conclusive = true }));
+    }
+
+    [Fact]
+    public void Only_a_reading_that_names_wsl_gets_the_longer_run()
+    {
+        Assert.Equal(EngineWatch.ToleratedQuietPolls, EngineWatch.Tolerance(Quiet()));
+        Assert.Equal(EngineWatch.ToleratedWslHungPolls, EngineWatch.Tolerance(WslHung()));
+        Assert.Equal(EngineWatch.ToleratedWslHungPolls, EngineWatch.Tolerance(
+            new EngineStatus(EngineState.Starting, "Wsl/Service/CreateInstance/HCS_E_CONNECTION_TIMEOUT")));
+    }
+
     [Fact]
     public void The_tolerance_outlasts_the_window_a_caller_was_promised()
     {
