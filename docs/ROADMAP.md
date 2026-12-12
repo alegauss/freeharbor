@@ -4,8 +4,6 @@
 
 ## Block A — The Windows engine (Docker without Docker Desktop)
 
-- 💭 **DD377** (deps: —) **Every connection to the engine pipe spawns a wsl.exe, so a slow WSL service silences docker too** — The relay ties each ping and docker call to process creation through WslService, which is the part that stalls. → §DD377
-
 ## Block B — The daemon client (talk to the engine)
 
 ## Block C — The window (claude-tray's elements)

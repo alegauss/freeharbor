@@ -90,18 +90,28 @@ and the copied snippet starts Ollama on the GPU unchanged.
 
 WslSocatBackend opens each pipe connection by starting wsl.exe -d freeharbor --exec
 socat - UNIX-CONNECT:/var/run/docker.sock. Sampled idle on 12 December 2026, that was
-about six connections every thirty seconds from the host's own polls and editor tooling,
-each one a wsl.exe pair created through WslService. When WslService stalls, as the
-journal behind DD375 shows it does for tens of seconds at a time, every docker client
-and the host's own ping stall with it even though dockerd inside the distribution is
-answering.
+about six connections every thirty seconds, each a wsl.exe pair created through
+WslService. When WslService stalls (the journal behind DD375), every docker client and
+the host's ping stall with it while dockerd is answering.
 
-Two directions, neither designed yet. A Hyper-V socket (AF_HYPERV on Windows, AF_VSOCK
-in the distribution) gives a channel that does not pass through wsl.exe at all, at the
-cost of a listener inside the distribution and of finding the VM's id. A single
-long-lived wsl.exe carrying a multiplexed stream keeps the current transport but pays
-process creation once, at the cost of a framing protocol on both ends. Either one needs
-measuring against DD142 and DD179, which are the relay's earlier failures.
+Weighed on 12 December 2026 against the code, behind the IEngineBackend seam:
+
+A Hyper-V socket needs either the WSL VM's id, which only an elevated hcsdiag or HCS
+call gives, or a listener on HV_GUID_CHILDREN, whose service GUID must be registered
+under HKLM. The Inno installer runs elevated and could register it; the Store copy
+cannot, so it would keep wsl.exe.
+
+A single long-lived wsl.exe carrying a multiplexed stream needs an agent inside the
+distribution, which is a Linux binary to build, pin by digest and ship (DD15), not
+socat.
+
+A pool of pre-opened socat channels fits the seam but costs the most for the least: a
+refill races a stop and can boot the distribution it was taking down (DD376's race),
+dockerd drops idle connections, and a pool of two covers two connections of a stall.
+
+Each of the first two is a product choice (an installer-only transport, or a new shipped
+binary), so the line waits for that choice. Either needs measuring against DD142 and
+DD179, the relay's earlier failures.
 
 ## Block B — The daemon client (talk to the engine)
 

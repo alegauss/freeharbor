@@ -6,6 +6,7 @@
 - ⏸ **DD346** (deps: —) **The live compose run test failed once in a full run and passed alone, and its assertion keeps none of compose's words** — set aside (the engine was stopped when the run reached it): Reproduce it with a live engine and fix what compose then names. → §DD346
 - ⏸ **DD354** (deps: —) **A host that gives up on a hung start leaves its wsl.exe children and itself running** — set aside (Waits for WSL to be stuck again to measure.): Every teardown already kills whole trees, so why the host and its wsl.exe outlive it needs a stuck WSL and the new journal line to measure. → §DD354
 - ⏸ **DD372** (deps: DD370 ✅) **Using a CDI device means hand-writing a YAML spec and a compose request, with no way to see or test it in the window** — set aside (Needs an engine restart the user schedules.): Disable/Enable, the Add device form, adapter details, and an NVIDIA Test after a restart. → §DD372
+- ⏸ **DD377** (deps: —) **Every connection to the engine pipe spawns a wsl.exe, so a slow WSL service silences docker too** — set aside (Waits for the owner to pick a transport (see §DD377).): The relay ties each ping and docker call to process creation through WslService, which is the part that stalls. → §DD377
 
 ## Block B — The daemon client (talk to the engine)
 
